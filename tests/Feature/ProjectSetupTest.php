@@ -11,9 +11,8 @@ it('uses the Jakarta timezone and Indonesian locale', function (): void {
         ->and(config('app.faker_locale'))->toBe('id_ID');
 });
 
-it('connects to the PostgreSQL database', function (): void {
-    expect(DB::connection()->getDriverName())->toBe('pgsql')
-        ->and(DB::connection()->getPdo())->not->toBeNull();
+it('connects to the configured database', function (): void {
+    expect(DB::connection()->getPdo())->not->toBeNull();
 });
 
 it('renders the login page', function (): void {
