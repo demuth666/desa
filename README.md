@@ -4,6 +4,20 @@ Sistem Informasi Monitoring Pelayanan Desa. Aplikasi Laravel 12 + Inertia/React 
 
 Dokumen kebutuhan ada di `docs/PRD.md`, daftar pekerjaan di `docs/TASKS.md`, dan aturan kerja agen di `AGENTS.md`.
 
+## Struktur Proyek
+
+```text
+.
+├── src/                  # aplikasi Laravel
+├── docs/                 # PRD dan daftar task
+├── docker/               # konfigurasi pendukung container
+├── Dockerfile
+└── docker-compose.yml
+```
+
+- `.env` di root hanya dipakai Docker Compose (port dan kredensial PostgreSQL).
+- `src/.env` dipakai aplikasi Laravel.
+
 ## Menjalankan dengan Docker
 
 Prasyarat: Docker dan Docker Compose. Seluruh perintah PHP, Composer, Node, dan database dijalankan lewat container; tidak perlu memasang PHP atau Node di host.
@@ -12,6 +26,7 @@ Prasyarat: Docker dan Docker Compose. Seluruh perintah PHP, Composer, Node, dan 
 
    ```bash
    cp .env.example .env
+   cp src/.env.example src/.env
    ```
 
 2. Build image dan nyalakan PostgreSQL:
@@ -38,7 +53,7 @@ Prasyarat: Docker dan Docker Compose. Seluruh perintah PHP, Composer, Node, dan 
 
    Aplikasi tersedia di <http://localhost:8000>. Vite berjalan di port `5173`.
 
-Database PostgreSQL dapat diakses dari host lewat port `5434` (bisa diubah dengan `FORWARD_DB_PORT`). Database pengembangan bernama `simpel_desa`; database test bernama `simpel_desa_test` dan dibuat otomatis saat volume database pertama kali diinisialisasi.
+Database PostgreSQL dapat diakses dari host lewat port `5434` (bisa diubah dengan `DB_PORT` di `.env` root). Database pengembangan bernama `simpel_desa`; database test bernama `simpel_desa_test` dan dibuat otomatis saat volume database pertama kali diinisialisasi.
 
 ## Perintah Pengembangan
 
