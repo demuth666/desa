@@ -58,6 +58,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function hasAnyRole(UserRole ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
     /**
      * @return HasMany<ServiceRequest, $this>
      */

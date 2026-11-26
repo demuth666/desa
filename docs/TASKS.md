@@ -22,7 +22,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* `migrate:fresh` sukses dan relasi diuji.
   *Dependensi:* T01.
 
-- [ ] **T04. Peran dan otorisasi.**
+- [x] **T04. Peran dan otorisasi.**
   Middleware peran dan Policy sesuai matriks PRD bagian 3.
   *Selesai bila:* test akses per peran lolos (termasuk warga tidak bisa melihat milik warga lain).
   *Dependensi:* T03.

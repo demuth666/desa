@@ -9,7 +9,7 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
@@ -18,10 +18,22 @@ Route::middleware(['auth'])->group(function () {
         return Inertia::render('permohonan/index');
     })->name('permohonan.index');
 
+    Route::get('rekap', function () {
+        return Inertia::render('rekap/index');
+    })->name('rekap.index');
+});
+
+Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {
     Route::get('permohonan/create', function () {
         return Inertia::render('permohonan/create');
     })->name('permohonan.create');
 
+    Route::get('impor', function () {
+        return Inertia::render('impor/index');
+    })->name('impor.index');
+});
+
+Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::get('permohonan-saya', function () {
         return Inertia::render('permohonan-saya/index');
     })->name('permohonan-saya.index');
@@ -29,15 +41,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('permohonan-saya/create', function () {
         return Inertia::render('permohonan-saya/create');
     })->name('permohonan-saya.create');
+});
 
-    Route::get('rekap', function () {
-        return Inertia::render('rekap/index');
-    })->name('rekap.index');
-
-    Route::get('impor', function () {
-        return Inertia::render('impor/index');
-    })->name('impor.index');
-
+Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('jenis-surat', function () {
         return Inertia::render('jenis-surat/index');
     })->name('jenis-surat.index');

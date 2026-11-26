@@ -12,7 +12,7 @@ it('shares navigation items according to the user role', function (string $roleV
     $user = User::factory()->create(['role' => $role]);
 
     $this->actingAs($user)
-        ->get(route('dashboard'))
+        ->get(route($homeRoute))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.role', $role->value)
