@@ -25,8 +25,22 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    navigation: Navigation;
     [key: string]: unknown;
 }
+
+export interface Navigation {
+    home: string;
+    items: NavigationItem[];
+}
+
+export interface NavigationItem {
+    title: string;
+    href: string;
+    icon: string;
+}
+
+export type UserRole = 'admin' | 'perangkat_desa' | 'kepala_desa' | 'warga';
 
 export interface User {
     id: number;
@@ -34,6 +48,8 @@ export interface User {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    role: UserRole;
+    role_label: string;
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...

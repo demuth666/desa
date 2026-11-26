@@ -10,7 +10,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   Buat proyek Laravel 12 dengan starter kit React (Inertia, TypeScript). Konfigurasi `.env` untuk PostgreSQL, timezone Asia/Jakarta, locale id, instal Pest dan maatwebsite/excel.
   *Selesai bila:* `php artisan test` hijau, halaman login tampil, koneksi DB berhasil.
 
-- [ ] **T02. Layout dan navigasi.**
+- [x] **T02. Layout dan navigasi.**
   Layout aplikasi dengan sidebar yang menu-nya menyesuaikan peran, komponen UI dasar (shadcn/ui), semua teks Bahasa Indonesia.
   *Selesai bila:* tiap peran melihat menu berbeda dan halaman placeholder-nya.
   *Dependensi:* T01.

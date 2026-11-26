@@ -13,6 +13,38 @@ Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
+
+    Route::get('permohonan', function () {
+        return Inertia::render('permohonan/index');
+    })->name('permohonan.index');
+
+    Route::get('permohonan/create', function () {
+        return Inertia::render('permohonan/create');
+    })->name('permohonan.create');
+
+    Route::get('permohonan-saya', function () {
+        return Inertia::render('permohonan-saya/index');
+    })->name('permohonan-saya.index');
+
+    Route::get('permohonan-saya/create', function () {
+        return Inertia::render('permohonan-saya/create');
+    })->name('permohonan-saya.create');
+
+    Route::get('rekap', function () {
+        return Inertia::render('rekap/index');
+    })->name('rekap.index');
+
+    Route::get('impor', function () {
+        return Inertia::render('impor/index');
+    })->name('impor.index');
+
+    Route::get('jenis-surat', function () {
+        return Inertia::render('jenis-surat/index');
+    })->name('jenis-surat.index');
+
+    Route::get('pengguna', function () {
+        return Inertia::render('pengguna/index');
+    })->name('pengguna.index');
 });
 
 require __DIR__.'/settings.php';
