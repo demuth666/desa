@@ -17,5 +17,5 @@ export function NavIcon({ name, className }: { name: string; className?: string 
         return null;
     }
 
-    return <Icon className={className} strokeWidth={1.5} aria-hidden="true" />;
+    return <Icon className={className} strokeWidth={2} aria-hidden="true" />;
 }

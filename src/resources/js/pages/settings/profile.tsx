@@ -77,20 +77,20 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
 
                         {mustVerifyEmail && auth.user.email_verified_at === null && (
                             <div>
-                                <p className="mt-2 text-sm text-neutral-800">
+                                <p className="text-foreground mt-2 text-sm">
                                     Alamat email Anda belum diverifikasi.
                                     <Link
                                         href={route('verification.send')}
                                         method="post"
                                         as="button"
-                                        className="rounded-md text-sm text-neutral-600 underline hover:text-neutral-900 focus:ring-2 focus:ring-offset-2 focus:outline-hidden"
+                                        className="text-primary hover:text-primary-hover focus-visible:ring-ring/30 rounded-sm text-sm font-semibold underline underline-offset-4 focus-visible:ring-[3px] focus-visible:outline-hidden"
                                     >
                                         Klik di sini untuk mengirim ulang email verifikasi.
                                     </Link>
                                 </p>
 
                                 {status === 'verification-link-sent' && (
-                                    <div className="mt-2 text-sm font-medium text-green-600">
+                                    <div className="text-secondary-foreground mt-2 text-sm font-semibold">
                                         Tautan verifikasi baru telah dikirim ke alamat email Anda.
                                     </div>
                                 )}
@@ -107,7 +107,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Tersimpan</p>
+                                <p className="text-muted-foreground text-sm">Tersimpan</p>
                             </Transition>
                         </div>
                     </form>

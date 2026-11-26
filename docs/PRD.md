@@ -24,7 +24,7 @@ SIMPEL-DESA adalah aplikasi web internal untuk satu pemerintah desa guna memanta
 |---|---|
 | Backend | Laravel 12, PHP 8.3+ |
 | Frontend | Inertia.js + React (TypeScript) memakai starter kit React Laravel 12. Blade hanya dipakai sebagai root template (`app.blade.php`), seluruh halaman dibuat di React. |
-| UI | Tailwind CSS + shadcn/ui, grafik memakai Recharts |
+| UI | Tailwind CSS + shadcn/ui, grafik memakai Recharts. Tampilan wajib mengikuti `DESIGN.md` (gaya ramah dan membulat terinspirasi Ko-fi, palet hijau-krem). |
 | Database | **PostgreSQL 16**. Kode wajib memakai Eloquent/Query Builder tanpa SQL khusus vendor, sehingga bisa pindah ke MySQL hanya dengan mengubah `.env`. Jika di laptop lebih mudah memakai MySQL (Laragon/XAMPP), itu juga diperbolehkan. |
 | Excel/CSV | maatwebsite/excel |
 | Testing | Pest (feature test untuk aturan bisnis utama) |
@@ -61,8 +61,8 @@ Standar waktu belum diketahui, jadi digunakan **nilai awal yang bisa diubah admi
 
 | Kelompok | Jenis surat | SLA awal |
 |---|---|---|
-| Cepat | Pengantar KTP/KK, domisili, belum menikah, pengantar SKCK, serbaguna, kehilangan/kebakaran, di luar kota | 24 jam |
-| Sedang | Keterangan usaha, SKTM, penghasilan, beda nama | 48 jam |
+| Cepat | Pengantar KTP dan KK, domisili, belum menikah, pengantar SKCK, kehilangan dan kebakaran, berada di luar kota | 24 jam |
+| Sedang | Keterangan usaha, SKTM, penghasilan dan serbaguna, beda nama | 48 jam |
 | Rumit | Keterangan tanah/bangunan, ahli waris | 72 jam |
 
 Saat permohonan dibuat, hitung dan simpan `due_at = diterima_at + sla_jam`. Perubahan SLA di kemudian hari tidak mengubah permohonan yang sudah ada.
@@ -143,6 +143,7 @@ Status, peran, dan sumber dibuat sebagai PHP backed enum.
 
 - Antarmuka Bahasa Indonesia penuh, format tanggal Indonesia, waktu WIB.
 - Responsif (nyaman di HP untuk warga, di desktop untuk dashboard).
+- Tampilan konsisten dengan `DESIGN.md` (token warna, tipografi Nunito, komponen, nada bahasa). Hanya mode terang.
 - Keamanan dasar: Policy per peran, Form Request validation, proteksi CSRF, hash kata sandi, NIK tersamar di daftar.
 - Logika perhitungan indikator berada di satu service class (`MetricsService`) agar dashboard, rekap, dan ekspor konsisten.
 - Query agregat memakai satu query terkelompok, bukan loop (hindari N+1).

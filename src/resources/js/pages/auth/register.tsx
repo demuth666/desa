@@ -39,10 +39,12 @@ export default function Register() {
     };
 
     return (
-        <AuthLayout title="Buat akun warga" description="Isi data diri Anda untuk mendaftar.">
+        <AuthLayout title="Buat akun warga" description="Isi data diri Anda untuk mulai mengajukan surat secara mandiri.">
             <Head title="Daftar" />
             <form className="flex flex-col gap-6" onSubmit={submit}>
-                <div className="grid gap-6">
+                <div className="grid gap-5">
+                    <p className="text-muted-foreground text-xs font-bold">Data diri</p>
+
                     <div className="grid gap-2">
                         <Label htmlFor="name">Nama lengkap</Label>
                         <Input
@@ -57,7 +59,7 @@ export default function Register() {
                             disabled={processing}
                             placeholder="Nama sesuai KTP"
                         />
-                        <InputError message={errors.name} className="mt-2" />
+                        <InputError message={errors.name} />
                     </div>
 
                     <div className="grid gap-2">
@@ -77,7 +79,7 @@ export default function Register() {
                             disabled={processing}
                             placeholder="16 digit sesuai KTP"
                         />
-                        <p className="text-muted-foreground text-xs">NIK dipakai untuk mencocokkan permohonan yang diajukan di kantor desa.</p>
+                        <p className="text-muted-foreground text-sm">NIK dipakai untuk mencocokkan permohonan yang diajukan di kantor desa.</p>
                         <InputError message={errors.nik} />
                     </div>
 
@@ -92,7 +94,7 @@ export default function Register() {
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
                             disabled={processing}
-                            placeholder="email@example.com"
+                            placeholder="nama@email.com"
                         />
                         <InputError message={errors.email} />
                     </div>
@@ -131,6 +133,8 @@ export default function Register() {
                         <InputError message={errors.alamat} />
                     </div>
 
+                    <p className="text-muted-foreground mt-1 text-xs font-bold">Keamanan akun</p>
+
                     <div className="grid gap-2">
                         <Label htmlFor="password">Kata sandi</Label>
                         <Input
@@ -138,11 +142,12 @@ export default function Register() {
                             type="password"
                             required
                             tabIndex={6}
+                            minLength={8}
                             autoComplete="new-password"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             disabled={processing}
-                            placeholder="Kata sandi"
+                            placeholder="Minimal 8 karakter"
                         />
                         <InputError message={errors.password} />
                     </div>
@@ -154,24 +159,25 @@ export default function Register() {
                             type="password"
                             required
                             tabIndex={7}
+                            minLength={8}
                             autoComplete="new-password"
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                             disabled={processing}
-                            placeholder="Ulangi kata sandi"
+                            placeholder="Ketik ulang kata sandi"
                         />
                         <InputError message={errors.password_confirmation} />
                     </div>
 
-                    <Button type="submit" className="mt-2 w-full" tabIndex={8} disabled={processing}>
-                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                    <Button type="submit" className="mt-1 w-full" tabIndex={8} disabled={processing}>
+                        {processing && <LoaderCircle className="size-5 animate-spin" />}
                         Buat akun
                     </Button>
                 </div>
 
                 <div className="text-muted-foreground text-center text-sm">
                     Sudah punya akun?{' '}
-                    <TextLink href={route('login')} tabIndex={9}>
+                    <TextLink href={route('login')} className="font-semibold" tabIndex={9}>
                         Masuk
                     </TextLink>
                 </div>

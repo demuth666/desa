@@ -4,15 +4,12 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
-@custom-variant dark (&:is(.dark *));
-
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
 
-    --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    --radius-lg: 1.25rem;
+    --radius-md: 0.75rem;
+    --radius-sm: 0.5rem;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -24,7 +21,9 @@
     --color-popover-foreground: var(--popover-foreground);
 
     --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-soft: var(--primary-soft);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -42,11 +41,40 @@
     --color-input: var(--input);
     --color-ring: var(--ring);
 
+    --color-diterima-bg: var(--diterima-bg);
+    --color-diterima-fg: var(--diterima-fg);
+    --color-diterima-dot: var(--diterima-dot);
+
+    --color-diproses-bg: var(--diproses-bg);
+    --color-diproses-fg: var(--diproses-fg);
+    --color-diproses-dot: var(--diproses-dot);
+
+    --color-selesai-bg: var(--selesai-bg);
+    --color-selesai-fg: var(--selesai-fg);
+    --color-selesai-dot: var(--selesai-dot);
+
+    --color-ditolak-bg: var(--ditolak-bg);
+    --color-ditolak-fg: var(--ditolak-fg);
+    --color-ditolak-dot: var(--ditolak-dot);
+
+    --color-dibatalkan-bg: var(--dibatalkan-bg);
+    --color-dibatalkan-fg: var(--dibatalkan-fg);
+    --color-dibatalkan-dot: var(--dibatalkan-dot);
+
+    --color-terlambat-bg: var(--terlambat-bg);
+    --color-terlambat-fg: var(--terlambat-fg);
+    --color-terlambat-dot: var(--terlambat-dot);
+
+    --color-hampir-terlambat-bg: var(--hampir-terlambat-bg);
+    --color-hampir-terlambat-fg: var(--hampir-terlambat-fg);
+    --color-hampir-terlambat-dot: var(--hampir-terlambat-dot);
+
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
     --color-chart-3: var(--chart-3);
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
+    --color-chart-6: var(--chart-6);
 
     --color-sidebar: var(--sidebar-background);
     --color-sidebar-foreground: var(--sidebar-foreground);
@@ -56,15 +84,14 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    --shadow-soft: 0 1px 2px rgb(61 44 0 / 6%), 0 8px 24px rgb(61 44 0 / 6%);
 }
 
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
   looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
 */
 @layer base {
     *,
@@ -72,79 +99,74 @@
     ::before,
     ::backdrop,
     ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+        border-color: var(--border);
     }
 }
 
 :root {
-    --background: hsl(0, 0%, 100%);
-    --foreground: hsl(0, 0%, 3.9%);
-    --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
-    --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
-    --primary: hsl(0, 0%, 9%);
-    --primary-foreground: hsl(0, 0%, 98%);
-    --secondary: hsl(0, 0%, 96.1%);
-    --secondary-foreground: hsl(0, 0%, 9%);
-    --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
-    --accent: hsl(0, 0%, 96.1%);
-    --accent-foreground: hsl(0, 0%, 9%);
-    --destructive: hsl(0, 84.2%, 60.2%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 92.8%);
-    --input: hsl(0, 0%, 89.8%);
-    --ring: hsl(0, 0%, 3.9%);
-    --chart-1: hsl(12, 76%, 61%);
-    --chart-2: hsl(173, 58%, 39%);
-    --chart-3: hsl(197, 37%, 24%);
-    --chart-4: hsl(43, 74%, 66%);
-    --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
-    --sidebar-background: hsl(0, 0%, 98%);
-    --sidebar-foreground: hsl(240, 5.3%, 30%);
-    --sidebar-primary: hsl(0, 0%, 10%);
-    --sidebar-primary-foreground: hsl(0, 0%, 98%);
-    --sidebar-accent: hsl(0, 0%, 94%);
-    --sidebar-accent-foreground: hsl(0, 0%, 30%);
-    --sidebar-border: hsl(0, 0%, 91%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
-}
+    color-scheme: light;
 
-.dark {
-    --background: hsl(0, 0%, 3.9%);
-    --foreground: hsl(0, 0%, 98%);
-    --card: hsl(0, 0%, 3.9%);
-    --card-foreground: hsl(0, 0%, 98%);
-    --popover: hsl(0, 0%, 3.9%);
-    --popover-foreground: hsl(0, 0%, 98%);
-    --primary: hsl(0, 0%, 98%);
-    --primary-foreground: hsl(0, 0%, 9%);
-    --secondary: hsl(0, 0%, 14.9%);
-    --secondary-foreground: hsl(0, 0%, 98%);
-    --muted: hsl(0, 0%, 6.9%);
-    --muted-foreground: hsl(0, 0%, 63.9%);
-    --accent: hsl(0, 0%, 14.9%);
-    --accent-foreground: hsl(0, 0%, 98%);
-    --destructive: hsl(0, 84%, 60%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 14.9%);
-    --input: hsl(0, 0%, 14.9%);
-    --ring: hsl(0, 0%, 83.1%);
-    --chart-1: hsl(220, 70%, 50%);
-    --chart-2: hsl(160, 60%, 45%);
-    --chart-3: hsl(30, 80%, 55%);
-    --chart-4: hsl(280, 65%, 60%);
-    --chart-5: hsl(340, 75%, 55%);
-    --sidebar-background: hsl(0, 0%, 7%);
-    --sidebar-foreground: hsl(0, 0%, 80%);
-    --sidebar-primary: hsl(360, 100%, 100%);
-    --sidebar-primary-foreground: hsl(0, 0%, 100%);
-    --sidebar-accent: hsl(0, 0%, 15.9%);
-    --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
-    --sidebar-border: hsl(0, 0%, 15.9%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+    --radius: 1rem;
+
+    --background: #fffbf2;
+    --foreground: #1b2a24;
+    --card: #ffffff;
+    --card-foreground: #1b2a24;
+    --popover: #ffffff;
+    --popover-foreground: #1b2a24;
+    --primary: #17805a;
+    --primary-hover: #0f6b49;
+    --primary-foreground: #ffffff;
+    --primary-soft: #e6f6ef;
+    --secondary: #e6f6ef;
+    --secondary-foreground: #0f6b49;
+    --muted: #f4efe3;
+    --muted-foreground: #5b6b64;
+    --accent: #ffc53d;
+    --accent-foreground: #3d2c00;
+    --destructive: #d6393e;
+    --destructive-foreground: #ffffff;
+    --border: #e8e2d4;
+    --input: #d9d2c0;
+    --ring: #17805a;
+
+    --diterima-bg: #eef1f4;
+    --diterima-fg: #3b4754;
+    --diterima-dot: #8a97a6;
+    --diproses-bg: #e3effe;
+    --diproses-fg: #1a5bb5;
+    --diproses-dot: #2f7de1;
+    --selesai-bg: #e1f5ec;
+    --selesai-fg: #0f6b49;
+    --selesai-dot: #1f9d6b;
+    --ditolak-bg: #f1e9fb;
+    --ditolak-fg: #5b2e91;
+    --ditolak-dot: #8b5cf6;
+    --dibatalkan-bg: #f1efea;
+    --dibatalkan-fg: #6b665c;
+    --dibatalkan-dot: #a8a294;
+    --terlambat-bg: #fde8e8;
+    --terlambat-fg: #b42328;
+    --terlambat-dot: #e5484d;
+    --hampir-terlambat-bg: #fff1cc;
+    --hampir-terlambat-fg: #8a5a00;
+    --hampir-terlambat-dot: #f5a524;
+
+    --chart-1: #17805a;
+    --chart-2: #f5a524;
+    --chart-3: #2f7de1;
+    --chart-4: #8b5cf6;
+    --chart-5: #14b8a6;
+    --chart-6: #64748b;
+
+    --sidebar-background: #ffffff;
+    --sidebar-foreground: #1b2a24;
+    --sidebar-primary: #17805a;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e6f6ef;
+    --sidebar-accent-foreground: #17805a;
+    --sidebar-border: #e8e2d4;
+    --sidebar-ring: #17805a;
 }
 
 @layer base {
@@ -152,7 +174,16 @@
         @apply border-border;
     }
 
+    html {
+        @apply scroll-smooth;
+    }
+
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background text-foreground font-sans antialiased;
+    }
+
+    ::selection {
+        background-color: var(--primary-soft);
+        color: var(--foreground);
     }
 }
