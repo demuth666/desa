@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\RequestSource;
+use App\Enums\RequestStatus;
+use Database\Factories\ServiceRequestFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class ServiceRequest extends Model
+{
+    /** @use HasFactory<ServiceRequestFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $table = 'permohonan';
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'nomor',
+        'user_id',
+        'nama_pemohon',
+        'nik_pemohon',
+        'no_hp_pemohon',
+        'jenis_surat_id',
+        'keterangan',
+        'status',
+        'sumber',
+        'petugas_id',
+        'diterima_at',
+        'diproses_at',
+        'selesai_at',
+        'due_at',
+        'catatan',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => RequestStatus::class,
+            'sumber' => RequestSource::class,
+            'diterima_at' => 'datetime',
+            'diproses_at' => 'datetime',
+            'selesai_at' => 'datetime',
+            'due_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<LetterType, $this>
+     */
+    public function letterType(): BelongsTo
+    {
+        return $this->belongsTo(LetterType::class, 'jenis_surat_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function officer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'petugas_id');
+    }
+
+    /**
+     * @return HasMany<RequestStatusLog, $this>
+     */
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(RequestStatusLog::class, 'permohonan_id');
+    }
+
+    /**
+     * @return HasOne<SatisfactionSurvey, $this>
+     */
+    public function satisfactionSurvey(): HasOne
+    {
+        return $this->hasOne(SatisfactionSurvey::class, 'permohonan_id');
+    }
+}

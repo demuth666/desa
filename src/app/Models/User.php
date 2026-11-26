@@ -8,6 +8,7 @@ namespace App\Models;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -26,6 +27,10 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'nik',
+        'no_hp',
+        'alamat',
+        'is_active',
     ];
 
     /**
@@ -49,6 +54,31 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * @return HasMany<ServiceRequest, $this>
+     */
+    public function serviceRequests(): HasMany
+    {
+        return $this->hasMany(ServiceRequest::class);
+    }
+
+    /**
+     * @return HasMany<ServiceRequest, $this>
+     */
+    public function handledServiceRequests(): HasMany
+    {
+        return $this->hasMany(ServiceRequest::class, 'petugas_id');
+    }
+
+    /**
+     * @return HasMany<SatisfactionSurvey, $this>
+     */
+    public function satisfactionSurveys(): HasMany
+    {
+        return $this->hasMany(SatisfactionSurvey::class);
     }
 }

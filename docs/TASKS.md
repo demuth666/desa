@@ -17,7 +17,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
 
 ## Fase 1: Data dan Autentikasi
 
-- [ ] **T03. Migrasi, enum, model, factory.**
+- [x] **T03. Migrasi, enum, model, factory.**
   Buat seluruh tabel di PRD bagian 6, enum (status, peran, sumber), relasi, dan factory.
   *Selesai bila:* `migrate:fresh` sukses dan relasi diuji.
   *Dependensi:* T01.
