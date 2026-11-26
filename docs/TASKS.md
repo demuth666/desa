@@ -27,7 +27,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* test akses per peran lolos (termasuk warga tidak bisa melihat milik warga lain).
   *Dependensi:* T03.
 
-- [ ] **T05. Registrasi warga dan seeder dasar.**
+- [x] **T05. Registrasi warga dan seeder dasar.**
   Form daftar warga (validasi NIK 16 digit unik), seeder akun admin, kepala desa, dua perangkat desa, dan 12 jenis surat dengan SLA PRD bagian 4.2.
   *Selesai bila:* warga bisa daftar dan login, seeder berjalan.
   *Dependensi:* T03, T04.

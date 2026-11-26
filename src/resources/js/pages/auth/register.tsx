@@ -11,7 +11,10 @@ import AuthLayout from '@/layouts/auth-layout';
 
 interface RegisterForm {
     name: string;
+    nik: string;
     email: string;
+    no_hp: string;
+    alamat: string;
     password: string;
     password_confirmation: string;
     [key: string]: string;
@@ -20,7 +23,10 @@ interface RegisterForm {
 export default function Register() {
     const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
         name: '',
+        nik: '',
         email: '',
+        no_hp: '',
+        alamat: '',
         password: '',
         password_confirmation: '',
     });
@@ -55,12 +61,33 @@ export default function Register() {
                     </div>
 
                     <div className="grid gap-2">
+                        <Label htmlFor="nik">NIK</Label>
+                        <Input
+                            id="nik"
+                            type="text"
+                            required
+                            tabIndex={2}
+                            inputMode="numeric"
+                            pattern="[0-9]{16}"
+                            minLength={16}
+                            maxLength={16}
+                            autoComplete="off"
+                            value={data.nik}
+                            onChange={(e) => setData('nik', e.target.value)}
+                            disabled={processing}
+                            placeholder="16 digit sesuai KTP"
+                        />
+                        <p className="text-muted-foreground text-xs">NIK dipakai untuk mencocokkan permohonan yang diajukan di kantor desa.</p>
+                        <InputError message={errors.nik} />
+                    </div>
+
+                    <div className="grid gap-2">
                         <Label htmlFor="email">Alamat email</Label>
                         <Input
                             id="email"
                             type="email"
                             required
-                            tabIndex={2}
+                            tabIndex={3}
                             autoComplete="email"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
@@ -71,12 +98,46 @@ export default function Register() {
                     </div>
 
                     <div className="grid gap-2">
+                        <Label htmlFor="no_hp">Nomor HP</Label>
+                        <Input
+                            id="no_hp"
+                            type="tel"
+                            required
+                            tabIndex={4}
+                            inputMode="tel"
+                            autoComplete="tel"
+                            value={data.no_hp}
+                            onChange={(e) => setData('no_hp', e.target.value)}
+                            disabled={processing}
+                            placeholder="08xxxxxxxxxx"
+                        />
+                        <InputError message={errors.no_hp} />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="alamat">
+                            Alamat <span className="text-muted-foreground font-normal">(opsional)</span>
+                        </Label>
+                        <Input
+                            id="alamat"
+                            type="text"
+                            tabIndex={5}
+                            autoComplete="street-address"
+                            value={data.alamat}
+                            onChange={(e) => setData('alamat', e.target.value)}
+                            disabled={processing}
+                            placeholder="Alamat lengkap"
+                        />
+                        <InputError message={errors.alamat} />
+                    </div>
+
+                    <div className="grid gap-2">
                         <Label htmlFor="password">Kata sandi</Label>
                         <Input
                             id="password"
                             type="password"
                             required
-                            tabIndex={3}
+                            tabIndex={6}
                             autoComplete="new-password"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
@@ -92,7 +153,7 @@ export default function Register() {
                             id="password_confirmation"
                             type="password"
                             required
-                            tabIndex={4}
+                            tabIndex={7}
                             autoComplete="new-password"
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}
@@ -102,7 +163,7 @@ export default function Register() {
                         <InputError message={errors.password_confirmation} />
                     </div>
 
-                    <Button type="submit" className="mt-2 w-full" tabIndex={5} disabled={processing}>
+                    <Button type="submit" className="mt-2 w-full" tabIndex={8} disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Buat akun
                     </Button>
@@ -110,7 +171,7 @@ export default function Register() {
 
                 <div className="text-muted-foreground text-center text-sm">
                     Sudah punya akun?{' '}
-                    <TextLink href={route('login')} tabIndex={6}>
+                    <TextLink href={route('login')} tabIndex={9}>
                         Masuk
                     </TextLink>
                 </div>
