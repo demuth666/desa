@@ -65,6 +65,10 @@ class HandleInertiaRequests extends Middleware
                 'home' => $user ? $this->navigation->homeFor($user) : route('home', absolute: false),
                 'items' => $user ? $this->navigation->itemsFor($user) : [],
             ],
+            'flash' => [
+                'success' => fn (): ?string => $request->session()->get('success'),
+                'error' => fn (): ?string => $request->session()->get('error'),
+            ],
         ];
     }
 }

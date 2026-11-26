@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\LetterTypeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -44,9 +45,11 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('jenis-surat', function () {
-        return Inertia::render('jenis-surat/index');
-    })->name('jenis-surat.index');
+    Route::get('jenis-surat', [LetterTypeController::class, 'index'])->name('jenis-surat.index');
+    Route::post('jenis-surat', [LetterTypeController::class, 'store'])->name('jenis-surat.store');
+    Route::put('jenis-surat/{letterType}', [LetterTypeController::class, 'update'])->name('jenis-surat.update');
+    Route::patch('jenis-surat/{letterType}/status', [LetterTypeController::class, 'updateStatus'])->name('jenis-surat.update-status');
+    Route::delete('jenis-surat/{letterType}', [LetterTypeController::class, 'destroy'])->name('jenis-surat.destroy');
 
     Route::get('pengguna', function () {
         return Inertia::render('pengguna/index');

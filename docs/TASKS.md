@@ -34,7 +34,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
 
 ## Fase 2: Alur Permohonan
 
-- [ ] **T06. Kelola jenis surat (admin).**
+- [x] **T06. Kelola jenis surat (admin).**
   CRUD, nonaktifkan, validasi `sla_jam` lebih dari 0.
   *Selesai bila:* jenis surat terpakai tidak dapat dihapus.
   *Dependensi:* T04.
