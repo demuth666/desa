@@ -11,8 +11,8 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* `php artisan test` hijau, halaman login tampil, koneksi DB berhasil.
 
 - [x] **T02. Layout dan navigasi.**
-  Layout aplikasi dengan sidebar yang menu-nya menyesuaikan peran, komponen UI dasar (shadcn/ui), semua teks Bahasa Indonesia.
-  *Selesai bila:* tiap peran melihat menu berbeda dan halaman placeholder-nya.
+  Terapkan token warna, radius, dan font Nunito dari `DESIGN.md` ke `resources/css/app.css` dan tema shadcn/ui (termasuk token status dan `primary-soft`), hapus pengaturan tema gelap bawaan. Buat layout aplikasi dengan sidebar yang menu-nya menyesuaikan peran, komponen dasar (tombol pil, kartu, input, badge status, tabel, keadaan kosong) sesuai `DESIGN.md`, semua teks Bahasa Indonesia.
+  *Selesai bila:* tiap peran melihat menu berbeda dan halaman placeholder-nya, komponen dasar tampil sesuai `DESIGN.md` di mobile dan desktop, tidak ada hex warna di komponen.
   *Dependensi:* T01.
 
 ## Fase 1: Data dan Autentikasi
@@ -72,7 +72,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Dependensi:* T07.
 
 - [ ] **T13. Halaman dashboard.**
-  Kartu ringkasan, grafik tren, komposisi status, per jenis surat, tabel per petugas, tabel terlambat, filter periode.
+  Kartu ringkasan, grafik tren, komposisi status, per jenis surat, tabel per petugas, tabel terlambat, filter periode. Tata letak dan palet grafik mengikuti `DESIGN.md` bagian 2 dan 6.
   *Selesai bila:* angka dashboard sama dengan hasil MetricsService dan tampil benar di mobile.
   *Dependensi:* T12, T10.
 
@@ -96,7 +96,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
 ## Fase 5: Survei Kepuasan
 
 - [ ] **T17. Form survei warga.**
-  Ajakan muncul di permohonan selesai milik warga, tiga rating dan komentar, hanya sekali per permohonan.
+  Ajakan muncul di permohonan selesai milik warga, tiga rating dan komentar, hanya sekali per permohonan. Komponen rating dan kartu ajakan mengikuti `DESIGN.md` bagian 5 dan 6.
   *Selesai bila:* pengisian kedua kali dan pengisian oleh bukan pemilik ditolak.
   *Dependensi:* T10.
 
