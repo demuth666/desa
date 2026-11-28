@@ -321,6 +321,60 @@ it('paginates the report while keeping the active filters', function (): void {
         );
 });
 
+it('matches the dashboard summary for the same period', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-03-20 12:00:00'));
+
+    $admin = User::factory()->admin()->create();
+    $officer = User::factory()->perangkatDesa()->create();
+    $letterType = LetterType::factory()->create(['sla_jam' => 24]);
+
+    reportRequest($letterType, [
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-03-02 08:00:00',
+        'due_at' => '2026-03-03 08:00:00',
+        'selesai_at' => '2026-03-02 16:00:00',
+        'petugas_id' => $officer->id,
+    ]);
+    reportRequest($letterType, [
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-03-05 08:00:00',
+        'due_at' => '2026-03-06 08:00:00',
+        'selesai_at' => '2026-03-07 08:00:00',
+        'petugas_id' => $officer->id,
+    ]);
+    reportRequest($letterType, [
+        'status' => RequestStatus::Diproses,
+        'diterima_at' => '2026-03-10 08:00:00',
+        'due_at' => '2026-03-11 08:00:00',
+        'diproses_at' => '2026-03-10 09:00:00',
+        'petugas_id' => $officer->id,
+    ]);
+    reportRequest($letterType, [
+        'status' => RequestStatus::Ditolak,
+        'diterima_at' => '2026-03-08 08:00:00',
+        'due_at' => '2026-03-09 08:00:00',
+    ]);
+
+    $rekapResponse = $this->actingAs($admin)
+        ->get(route('rekap.index', [
+            'periode' => 'custom',
+            'start' => '2026-03-01',
+            'end' => '2026-03-20',
+        ]))
+        ->assertOk();
+
+    $dashboardResponse = $this->actingAs($admin)
+        ->get('/dashboard?period=custom&start=2026-03-01&end=2026-03-20')
+        ->assertOk();
+
+    $rekapSummary = $rekapResponse->viewData('page')['props']['summary'];
+    $dashboardSummary = $dashboardResponse->viewData('page')['props']['summary'];
+
+    expect($rekapSummary)->toEqual($dashboardSummary)
+        ->and($rekapSummary['total'])->toBe(4)
+        ->and($rekapSummary['late'])->toBe(2);
+});
+
 it('validates report filters', function (): void {
     $admin = User::factory()->admin()->create();
     $resident = User::factory()->warga()->create();
