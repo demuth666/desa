@@ -35,6 +35,10 @@ const statusStyles: Record<ServiceRequestStatusBadge, { badge: string; dot: stri
     },
 };
 
+export function statusDotClassName(status: ServiceRequestStatusBadge): string {
+    return statusStyles[status].dot;
+}
+
 const statusLabels: Record<ServiceRequestStatusBadge, string> = {
     diterima: 'Diterima',
     diproses: 'Diproses',
@@ -55,9 +59,9 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
 
     return (
         <span
-            className={cn('inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap', style.badge, className)}
+            className={cn('inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap', style.badge, className)}
         >
-            <span className={cn('size-2 rounded-full', style.dot)} aria-hidden="true" />
+            <span className={cn('size-1.5 rounded-full', style.dot)} aria-hidden="true" />
             {statusLabels[status]}
         </span>
     );

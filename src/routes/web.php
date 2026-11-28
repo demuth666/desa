@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\LetterTypeController;
+use App\Http\Controllers\OwnServiceRequestController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -35,13 +36,15 @@ Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:warga'])->group(function () {
-    Route::get('permohonan-saya', function () {
-        return Inertia::render('permohonan-saya/index');
-    })->name('permohonan-saya.index');
-
-    Route::get('permohonan-saya/create', function () {
-        return Inertia::render('permohonan-saya/create');
-    })->name('permohonan-saya.create');
+    Route::get('permohonan-saya', [OwnServiceRequestController::class, 'index'])->name('permohonan-saya.index');
+    Route::get('permohonan-saya/create', [OwnServiceRequestController::class, 'create'])->name('permohonan-saya.create');
+    Route::post('permohonan-saya', [OwnServiceRequestController::class, 'store'])->name('permohonan-saya.store');
+    Route::get('permohonan-saya/{serviceRequest}', [OwnServiceRequestController::class, 'show'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan-saya.show');
+    Route::patch('permohonan-saya/{serviceRequest}/batalkan', [OwnServiceRequestController::class, 'cancel'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan-saya.cancel');
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {

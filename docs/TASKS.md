@@ -44,7 +44,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* test nomor unik dan `due_at` benar.
   *Dependensi:* T03.
 
-- [ ] **T08. Pengajuan oleh warga.**
+- [x] **T08. Pengajuan oleh warga.**
   Form pengajuan, daftar dan detail permohonan milik sendiri, aksi batalkan.
   *Selesai bila:* warga hanya bisa membatalkan status diterima miliknya.
   *Dependensi:* T05, T07.
