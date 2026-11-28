@@ -24,6 +24,7 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
         ->name('permohonan.show');
 
     Route::get('rekap', [ReportController::class, 'index'])->name('rekap.index');
+    Route::get('rekap/ekspor', [ReportController::class, 'export'])->name('rekap.export');
 });
 
 Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {

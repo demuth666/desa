@@ -11,7 +11,7 @@ import { formatDecimal, formatInteger, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import { RotateCcw } from 'lucide-react';
+import { Download, RotateCcw } from 'lucide-react';
 import { ReportFilterBar, resetReportFilters } from './report-filters';
 import {
     type FilterOption,
@@ -72,6 +72,14 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                 <PageHeader
                     title="Rekap laporan"
                     description={`Permohonan yang diterima pada ${periodLabel}. Ringkasan dan tabel memakai filter yang sama.`}
+                    actions={
+                        <Button asChild variant="secondary" className="w-full sm:w-auto">
+                            <a href={route('rekap.export', filters)}>
+                                <Download className="size-4" aria-hidden="true" />
+                                Ekspor Excel (.xlsx)
+                            </a>
+                        </Button>
+                    }
                 />
 
                 <ReportFilterBar

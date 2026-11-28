@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\LazyCollection;
 
 /**
  * Single source of truth for every indicator in PRD 4.4.
@@ -664,13 +665,48 @@ final class MetricsService
     {
         $now = CarbonImmutable::now();
 
-        return $this->query($filter)
-            ->with(['letterType:id,nama', 'officer:id,name'])
-            ->orderByDesc('diterima_at')
-            ->orderByDesc('id')
+        return $this->reportQuery($filter)
             ->paginate($perPage)
             ->withQueryString()
             ->through(fn (ServiceRequest $request): array => $this->reportRow($request, $now));
+    }
+
+    /**
+     * Every report row for the active filter, in the same order as the screen,
+     * streamed so the Excel export can write large result sets.
+     *
+     * @return LazyCollection<int, array{
+     *     id: int,
+     *     nomor: string,
+     *     nama_pemohon: string,
+     *     jenis_surat: string,
+     *     petugas: string|null,
+     *     status: string,
+     *     diterima_at: string|null,
+     *     selesai_at: string|null,
+     *     due_at: string|null,
+     *     duration_hours: float|null,
+     *     lateness: string
+     * }>
+     */
+    public function reportRowsForExport(MetricsFilter $filter): LazyCollection
+    {
+        $now = CarbonImmutable::now();
+
+        return $this->reportQuery($filter)
+            ->lazy(500)
+            ->map(fn (ServiceRequest $request): array => $this->reportRow($request, $now));
+    }
+
+    /**
+     * @return Builder<ServiceRequest>
+     */
+    private function reportQuery(MetricsFilter $filter): Builder
+    {
+        return $this->query($filter)
+            ->with(['letterType:id,nama', 'officer:id,name'])
+            ->orderByDesc('diterima_at')
+            ->orderByDesc('id');
     }
 
     /**

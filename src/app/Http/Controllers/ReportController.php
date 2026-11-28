@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Enums\LatenessFilter;
 use App\Enums\RequestStatus;
 use App\Enums\UserRole;
+use App\Exports\ReportExport;
 use App\Http\Requests\Report\ListReportRequest;
 use App\Models\LetterType;
 use App\Models\User;
@@ -14,6 +15,8 @@ use App\Services\MetricsService;
 use App\Services\ReportFilterFactory;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportController extends Controller
 {
@@ -75,5 +78,30 @@ class ReportController extends Controller
                 LatenessFilter::cases(),
             ),
         ]);
+    }
+
+    /**
+     * Download the report as an Excel workbook with data and summary sheets.
+     */
+    public function export(
+        ListReportRequest $request,
+        ReportFilterFactory $reportFilterFactory,
+        MetricsService $metrics,
+    ): BinaryFileResponse {
+        $criteria = $reportFilterFactory->build($request->validated());
+        $filter = $criteria->filter;
+
+        return Excel::download(
+            new ReportExport(
+                rows: $metrics->reportRowsForExport($filter),
+                summary: $metrics->summary($filter),
+                criteria: $criteria,
+            ),
+            sprintf(
+                'rekap-pelayanan-%s_%s.xlsx',
+                $filter->start->toDateString(),
+                $filter->end->toDateString(),
+            ),
+        );
     }
 }

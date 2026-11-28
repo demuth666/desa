@@ -83,7 +83,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* filter dapat dikombinasikan dan hasilnya konsisten dengan dashboard.
   *Dependensi:* T12.
 
-- [ ] **T15. Ekspor Excel.**
+- [x] **T15. Ekspor Excel.**
   Export `.xlsx` mengikuti filter aktif, dua sheet (data dan ringkasan), header dan lebar kolom rapi, durasi dalam jam.
   *Selesai bila:* jumlah baris file sama dengan hasil filter di layar.
   *Dependensi:* T14.
