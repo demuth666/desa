@@ -66,7 +66,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
 
 ## Fase 3: Indikator dan Dashboard
 
-- [ ] **T12. MetricsService.**
+- [x] **T12. MetricsService.**
   Service class untuk semua rumus PRD 4.4 dengan parameter filter (periode, jenis surat, petugas, status). Termasuk query tren harian/mingguan/bulanan, per jenis surat, per petugas, daftar terlambat dan hampir terlambat.
   *Selesai bila:* unit test dengan data terkontrol cocok dengan hitungan manual, termasuk kasus tepat di batas `due_at`.
   *Dependensi:* T07.
