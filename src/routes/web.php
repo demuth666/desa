@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LetterTypeController;
 use App\Http\Controllers\OwnServiceRequestController;
 use App\Http\Controllers\ReportController;
@@ -15,9 +16,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('permohonan', [ServiceRequestController::class, 'index'])->name('permohonan.index');
     Route::get('permohonan/{serviceRequest}', [ServiceRequestController::class, 'show'])

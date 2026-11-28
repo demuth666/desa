@@ -71,7 +71,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* unit test dengan data terkontrol cocok dengan hitungan manual, termasuk kasus tepat di batas `due_at`.
   *Dependensi:* T07.
 
-- [ ] **T13. Halaman dashboard.**
+- [x] **T13. Halaman dashboard.**
   Kartu ringkasan, grafik tren, komposisi status, per jenis surat, tabel per petugas, tabel terlambat, filter periode. Tata letak dan palet grafik mengikuti `DESIGN.md` bagian 2 dan 6.
   *Selesai bila:* angka dashboard sama dengan hasil MetricsService dan tampil benar di mobile.
   *Dependensi:* T12, T10.

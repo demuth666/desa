@@ -5,11 +5,13 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @theme {
-    --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
 
     --radius-lg: 1.25rem;
-    --radius-md: 0.75rem;
-    --radius-sm: 0.5rem;
+    --radius-md: 0.625rem;
+    --radius-sm: 0.375rem;
+    --radius-xl: 1.5rem;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -33,6 +35,8 @@
 
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
+    --color-accent-ink: var(--accent-ink);
+    --color-accent-soft: var(--accent-soft);
 
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
@@ -76,6 +80,14 @@
     --color-chart-5: var(--chart-5);
     --color-chart-6: var(--chart-6);
 
+    --color-landing-paper: var(--landing-paper);
+    --color-landing-ink: var(--landing-ink);
+    --color-landing-deep: var(--landing-deep);
+    --color-landing-soft: var(--landing-soft);
+    --color-landing-accent: var(--landing-accent);
+
+    --shadow-letter: 0 2px 4px rgb(12 16 55 / 14%), 0 24px 48px rgb(12 16 55 / 30%);
+
     --color-sidebar: var(--sidebar-background);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -85,7 +97,7 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
-    --shadow-soft: 0 1px 2px rgb(61 44 0 / 6%), 0 8px 24px rgb(61 44 0 / 6%);
+    --shadow-soft: 0 1px 2px rgb(12 16 55 / 4%), 0 12px 32px rgb(12 16 55 / 6%);
 }
 
 /*
@@ -106,67 +118,75 @@
 :root {
     color-scheme: light;
 
-    --radius: 1rem;
+    --radius: 1.25rem;
 
-    --background: #fffbf2;
-    --foreground: #1b2a24;
-    --card: #ffffff;
-    --card-foreground: #1b2a24;
-    --popover: #ffffff;
-    --popover-foreground: #1b2a24;
-    --primary: #17805a;
-    --primary-hover: #0f6b49;
-    --primary-foreground: #ffffff;
-    --primary-soft: #e6f6ef;
-    --secondary: #e6f6ef;
-    --secondary-foreground: #0f6b49;
-    --muted: #f4efe3;
-    --muted-foreground: #5b6b64;
-    --accent: #ffc53d;
-    --accent-foreground: #3d2c00;
-    --destructive: #d6393e;
-    --destructive-foreground: #ffffff;
-    --border: #e8e2d4;
-    --input: #d9d2c0;
-    --ring: #17805a;
+    --background: #f4f5f7;
+    --foreground: #0c1338;
+    --card: #fcfcfd;
+    --card-foreground: #0c1338;
+    --popover: #fcfcfd;
+    --popover-foreground: #0c1338;
+    --primary: #00105b;
+    --primary-hover: #000a3d;
+    --primary-foreground: #fcfcfd;
+    --primary-soft: #e7eaf4;
+    --secondary: #e9ebf0;
+    --secondary-foreground: #2a3157;
+    --muted: #edeff3;
+    --muted-foreground: #5b5f76;
+    --accent: #6061b6;
+    --accent-foreground: #fcfcfd;
+    --accent-ink: #4a4b9d;
+    --accent-soft: #dce2f2;
+    --destructive: #a4473f;
+    --destructive-foreground: #fff9f5;
+    --border: #dce0e6;
+    --input: #d2d6de;
+    --ring: #6061b6;
 
-    --diterima-bg: #eef1f4;
-    --diterima-fg: #3b4754;
-    --diterima-dot: #8a97a6;
-    --diproses-bg: #e3effe;
-    --diproses-fg: #1a5bb5;
-    --diproses-dot: #2f7de1;
-    --selesai-bg: #e1f5ec;
-    --selesai-fg: #0f6b49;
-    --selesai-dot: #1f9d6b;
-    --ditolak-bg: #f1e9fb;
-    --ditolak-fg: #5b2e91;
-    --ditolak-dot: #8b5cf6;
-    --dibatalkan-bg: #f1efea;
-    --dibatalkan-fg: #6b665c;
-    --dibatalkan-dot: #a8a294;
-    --terlambat-bg: #fde8e8;
-    --terlambat-fg: #b42328;
-    --terlambat-dot: #e5484d;
-    --hampir-terlambat-bg: #fff1cc;
-    --hampir-terlambat-fg: #8a5a00;
-    --hampir-terlambat-dot: #f5a524;
+    --diterima-bg: #eceef1;
+    --diterima-fg: #4d5262;
+    --diterima-dot: #8b8e9e;
+    --diproses-bg: #e6e9f7;
+    --diproses-fg: #29396f;
+    --diproses-dot: #5a69a3;
+    --selesai-bg: #e4efe9;
+    --selesai-fg: #1e5c4a;
+    --selesai-dot: #347a62;
+    --ditolak-bg: #f1eae7;
+    --ditolak-fg: #5f3d37;
+    --ditolak-dot: #8e655d;
+    --dibatalkan-bg: #ecede8;
+    --dibatalkan-fg: #55504a;
+    --dibatalkan-dot: #938c7f;
+    --terlambat-bg: #f0ecea;
+    --terlambat-fg: #8a372f;
+    --terlambat-dot: #b25449;
+    --hampir-terlambat-bg: #f7eed9;
+    --hampir-terlambat-fg: #76581f;
+    --hampir-terlambat-dot: #b18a3b;
 
-    --chart-1: #17805a;
-    --chart-2: #f5a524;
-    --chart-3: #2f7de1;
-    --chart-4: #8b5cf6;
-    --chart-5: #14b8a6;
-    --chart-6: #64748b;
+    --chart-1: #00105b;
+    --chart-2: #6061b6;
+    --chart-3: #8a76b8;
+    --chart-4: #5b6677;
+    --chart-5: #7f927f;
+    --chart-6: #8a8275;
 
-    --sidebar-background: #ffffff;
-    --sidebar-foreground: #1b2a24;
-    --sidebar-primary: #17805a;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e6f6ef;
-    --sidebar-accent-foreground: #17805a;
-    --sidebar-border: #e8e2d4;
-    --sidebar-ring: #17805a;
+    --landing-paper: #f4f5f7;
+    --landing-ink: #00105b;
+    --landing-deep: #1e2266;
+    --landing-soft: #c9cfdf;
+    --landing-accent: #6061b6;
+
+    --sidebar-background: #f8f9fb;
+    --sidebar-foreground: #0c1338;
+    --sidebar-primary: #00105b;
+    --sidebar-primary-foreground: #fcfcfd;
+    --sidebar-accent: #e7eaf4;
+    --sidebar-accent-foreground: #2b2d6e;
+    --sidebar-border: #dce0e6;
+    --sidebar-ring: #6061b6;
 }
 
 @layer base {
@@ -180,10 +200,34 @@
 
     body {
         @apply bg-background text-foreground font-sans antialiased;
+        font-variant-numeric: tabular-nums;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-display);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+    }
+
+    .lucide {
+        stroke-width: 1.5;
     }
 
     ::selection {
         background-color: var(--primary-soft);
         color: var(--foreground);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 }
