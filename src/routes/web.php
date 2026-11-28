@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\LetterTypeController;
 use App\Http\Controllers\OwnServiceRequestController;
+use App\Http\Controllers\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -16,9 +17,7 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
         return Inertia::render('dashboard');
     })->name('dashboard');
 
-    Route::get('permohonan', function () {
-        return Inertia::render('permohonan/index');
-    })->name('permohonan.index');
+    Route::get('permohonan', [ServiceRequestController::class, 'index'])->name('permohonan.index');
 
     Route::get('rekap', function () {
         return Inertia::render('rekap/index');
@@ -26,9 +25,8 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
 });
 
 Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {
-    Route::get('permohonan/create', function () {
-        return Inertia::render('permohonan/create');
-    })->name('permohonan.create');
+    Route::get('permohonan/create', [ServiceRequestController::class, 'create'])->name('permohonan.create');
+    Route::post('permohonan', [ServiceRequestController::class, 'store'])->name('permohonan.store');
 
     Route::get('impor', function () {
         return Inertia::render('impor/index');

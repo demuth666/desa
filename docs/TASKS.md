@@ -49,7 +49,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* warga hanya bisa membatalkan status diterima miliknya.
   *Dependensi:* T05, T07.
 
-- [ ] **T09. Daftar permohonan dan input manual oleh petugas.**
+- [x] **T09. Daftar permohonan dan input manual oleh petugas.**
   Tabel dengan pencarian, filter dasar, paginasi, NIK tersamar, formulir input manual (kaitkan akun warga bila NIK cocok).
   *Selesai bila:* data manual muncul di daftar dengan sumber `manual`.
   *Dependensi:* T07.
