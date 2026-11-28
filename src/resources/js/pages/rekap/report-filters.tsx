@@ -4,8 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { router } from '@inertiajs/react';
-import { RotateCcw, Search } from 'lucide-react';
+import { type SharedData } from '@/types';
+import { router, usePage } from '@inertiajs/react';
+import { CircleAlert, LoaderCircle, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useState, type FormEventHandler } from 'react';
 import {
     hasReportFilters,
@@ -33,8 +34,22 @@ interface ReportFiltersProps {
     latenessOptions: FilterOption<LatenessFilterValue>[];
 }
 
+export function resetReportFilters(): void {
+    router.get(
+        route('rekap.index'),
+        {},
+        {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        },
+    );
+}
+
 export function ReportFilterBar({ filters, letterTypes, statuses, officers, latenessOptions }: ReportFiltersProps) {
     const [draft, setDraft] = useState<ReportFilters>(filters);
+    const [processing, setProcessing] = useState(false);
+    const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
 
     useEffect(() => {
         setDraft(filters);
@@ -45,6 +60,15 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
     const customRangeReversed = isCustom && draft.start !== '' && draft.end !== '' && draft.start > draft.end;
     const customRangeInvalid = customRangeMissing || customRangeReversed;
     const hasFilters = hasReportFilters(filters);
+    const serverError =
+        errors.periode ??
+        errors.start ??
+        errors.end ??
+        errors.q ??
+        errors.jenis_surat_id ??
+        errors.status ??
+        errors.petugas_id ??
+        errors.keterlambatan;
 
     const letterTypeOptions: FilterOption[] = letterTypes.map((letterType) => ({
         value: String(letterType.id),
@@ -94,24 +118,14 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
             preserveState: true,
             preserveScroll: true,
             replace: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
         });
-    };
-
-    const resetFilters = () => {
-        router.get(
-            route('rekap.index'),
-            {},
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
     };
 
     return (
         <Card className="p-4 sm:p-5">
-            <form onSubmit={applyFilters} className="space-y-4">
+            <form onSubmit={applyFilters} className="space-y-4" aria-busy={processing}>
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                     <div className="grid min-w-0 gap-1.5">
                         <Label>Periode laporan</Label>
@@ -167,6 +181,7 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
                                 value={draft.start}
                                 onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))}
                                 aria-invalid={customRangeMissing || customRangeReversed}
+                                aria-describedby={customRangeInvalid ? 'report-range-error' : undefined}
                             />
                         </div>
                         <div className="grid gap-1.5">
@@ -177,13 +192,29 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
                                 value={draft.end}
                                 onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))}
                                 aria-invalid={customRangeMissing || customRangeReversed}
+                                aria-describedby={customRangeInvalid ? 'report-range-error' : undefined}
                             />
                         </div>
                         {customRangeInvalid && (
-                            <p className="text-destructive text-xs leading-relaxed sm:col-span-2">
-                                Isi tanggal awal dan akhir, lalu pastikan tanggal akhir tidak sebelum tanggal awal.
+                            <p
+                                id="report-range-error"
+                                role="alert"
+                                className="text-destructive flex items-start gap-1.5 text-xs leading-relaxed sm:col-span-2"
+                            >
+                                <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                <span>Isi tanggal awal dan akhir, lalu pastikan tanggal akhir tidak sebelum tanggal awal.</span>
                             </p>
                         )}
+                    </div>
+                )}
+
+                {serverError && (
+                    <div
+                        role="alert"
+                        className="border-destructive/30 bg-destructive/5 text-destructive flex items-start gap-2 rounded-md border px-3 py-2 text-xs leading-relaxed"
+                    >
+                        <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <span>{serverError}</span>
                     </div>
                 )}
 
@@ -225,18 +256,29 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
                     />
 
                     <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1 xl:justify-end">
-                        <Button type="submit" className="w-full sm:w-auto" disabled={customRangeInvalid}>
-                            <Search className="size-4" aria-hidden="true" />
-                            Terapkan
+                        <Button type="submit" className="w-full sm:w-auto" disabled={customRangeInvalid || processing}>
+                            {processing ? (
+                                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                                <Search className="size-4" aria-hidden="true" />
+                            )}
+                            {processing ? 'Memuat' : 'Terapkan'}
                         </Button>
                         {hasFilters && (
-                            <Button type="button" variant="ghost" onClick={resetFilters} className="w-full sm:w-auto">
+                            <Button type="button" variant="ghost" onClick={resetReportFilters} className="w-full sm:w-auto">
                                 <RotateCcw className="size-4" aria-hidden="true" />
                                 Atur ulang
                             </Button>
                         )}
                     </div>
                 </div>
+
+                {draft.keterlambatan === 'tepat_waktu' && (
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                        Tepat waktu mengikuti rumus ketepatan waktu: hanya permohonan selesai yang tidak melewati batas waktu. Permohonan ditolak dan
+                        dibatalkan tidak termasuk.
+                    </p>
+                )}
             </form>
         </Card>
     );

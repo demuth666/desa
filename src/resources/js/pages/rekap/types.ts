@@ -42,19 +42,11 @@ export interface ReportRow {
     jenis_surat: string;
     petugas: string | null;
     status: ServiceRequestStatus;
-    status_label: string;
     diterima_at: string | null;
     selesai_at: string | null;
     due_at: string | null;
     duration_hours: number | null;
     lateness: ReportLateness;
-}
-
-export interface ReportPeriod {
-    key: 'today' | 'week' | 'month' | 'custom';
-    start: string;
-    end: string;
-    label: string;
 }
 
 export interface ReportFilters {

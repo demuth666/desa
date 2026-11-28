@@ -32,12 +32,7 @@ class ReportController extends Controller
         return Inertia::render('rekap/index', [
             'requests' => $metrics->reportRows($filter),
             'summary' => $metrics->summary($filter),
-            'period' => [
-                'key' => $criteria->period,
-                'start' => $filter->start->toDateString(),
-                'end' => $filter->end->toDateString(),
-                'label' => $criteria->label(),
-            ],
+            'periodLabel' => $criteria->label(),
             'filters' => [
                 'periode' => $criteria->period,
                 'start' => $filter->start->toDateString(),

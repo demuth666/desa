@@ -25,6 +25,8 @@ export function TrendPanel({ points, mode, rangeLabel, onModeChange }: TrendPane
         ...point,
         label: mode === 'monthly' ? formatMonthYearWib(point.start) : formatShortDateWib(point.start),
     }));
+    // A single day still needs a visible marker; a line with one point draws nothing.
+    const showPoint = data.length === 1;
 
     return (
         <section className="bg-primary text-primary-foreground flex h-full min-w-0 flex-col rounded-[20px] p-5 sm:p-6" aria-labelledby="trend-title">
@@ -155,7 +157,7 @@ export function TrendPanel({ points, mode, rangeLabel, onModeChange }: TrendPane
                                     name="Masuk"
                                     stroke="var(--primary-foreground)"
                                     strokeWidth={2}
-                                    dot={false}
+                                    dot={showPoint ? { r: 3 } : false}
                                     activeDot={{ r: 3.5, strokeWidth: 0 }}
                                     isAnimationActive={false}
                                 />
@@ -166,7 +168,7 @@ export function TrendPanel({ points, mode, rangeLabel, onModeChange }: TrendPane
                                     stroke="var(--accent-soft)"
                                     strokeWidth={2}
                                     strokeDasharray="4 4"
-                                    dot={false}
+                                    dot={showPoint ? { r: 3 } : false}
                                     activeDot={{ r: 3.5, strokeWidth: 0 }}
                                     isAnimationActive={false}
                                 />

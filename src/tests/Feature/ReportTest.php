@@ -69,7 +69,7 @@ it('shows the monthly report with aggregates and rows above the table', function
             ->where('filters.periode', 'month')
             ->where('filters.start', '2026-03-01')
             ->where('filters.end', '2026-03-20')
-            ->where('period.label', '1 Maret 2026 – 20 Maret 2026')
+            ->where('periodLabel', '1 Maret 2026 – 20 Maret 2026')
             ->where('summary.total', 3)
             ->where('summary.completed', 2)
             ->where('summary.received', 1)
@@ -328,6 +328,14 @@ it('validates report filters', function (): void {
     $this->actingAs($admin)
         ->get(route('rekap.index', ['periode' => 'custom', 'start' => '2026-03-10']))
         ->assertSessionHasErrors('end');
+
+    $this->actingAs($admin)
+        ->get(route('rekap.index', [
+            'periode' => 'custom',
+            'start' => '10-03-2026',
+            'end' => '2026-03-20',
+        ]))
+        ->assertSessionHasErrors('start');
 
     $this->actingAs($admin)
         ->get(route('rekap.index', [

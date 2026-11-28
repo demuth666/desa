@@ -7,13 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { formatDateWib } from '@/lib/date';
 import { formatDecimal, formatInteger, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { RotateCcw } from 'lucide-react';
-import { ReportFilterBar } from './report-filters';
+import { ReportFilterBar, resetReportFilters } from './report-filters';
 import {
     type FilterOption,
     type LatenessFilterValue,
@@ -22,7 +21,6 @@ import {
     type Paginated,
     type ReportFilters,
     type ReportLateness,
-    type ReportPeriod,
     type ReportRow,
     type ReportSummary,
     hasReportFilters,
@@ -30,10 +28,32 @@ import {
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Rekap', href: '/rekap' }];
 
+const reportDateFormatter = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
+
+const reportTimeFormatter = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+});
+
+function formatReportDate(value: string | null): string {
+    return value ? reportDateFormatter.format(new Date(value)) : '—';
+}
+
+function formatReportTime(value: string | null): string {
+    return value ? reportTimeFormatter.format(new Date(value)) : '—';
+}
+
 interface RekapIndexProps {
     requests: Paginated<ReportRow>;
     summary: ReportSummary;
-    period: ReportPeriod;
+    periodLabel: string;
     filters: ReportFilters;
     letterTypes: LetterTypeFilterOption[];
     statuses: FilterOption[];
@@ -41,20 +61,8 @@ interface RekapIndexProps {
     latenessOptions: FilterOption<LatenessFilterValue>[];
 }
 
-export default function RekapIndex({ requests, summary, period, filters, letterTypes, statuses, officers, latenessOptions }: RekapIndexProps) {
+export default function RekapIndex({ requests, summary, periodLabel, filters, letterTypes, statuses, officers, latenessOptions }: RekapIndexProps) {
     const hasFilters = hasReportFilters(filters);
-
-    const resetFilters = () => {
-        router.get(
-            route('rekap.index'),
-            {},
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
-    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -63,7 +71,7 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
             <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">
                 <PageHeader
                     title="Rekap laporan"
-                    description={`Permohonan yang diterima pada ${period.label}. Ringkasan dan tabel memakai filter yang sama.`}
+                    description={`Permohonan yang diterima pada ${periodLabel}. Ringkasan dan tabel memakai filter yang sama.`}
                 />
 
                 <ReportFilterBar
@@ -76,7 +84,7 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
 
                 <section aria-labelledby="report-summary-title" className="space-y-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        <h2 id="report-summary-title" className="font-display text-xl font-medium tracking-[-0.01em]">
+                        <h2 id="report-summary-title" className="font-sans text-lg leading-snug font-semibold">
                             Ringkasan periode
                         </h2>
                         <p className="text-muted-foreground text-sm">
@@ -131,7 +139,7 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
 
                 <section aria-labelledby="report-table-title" className="space-y-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        <h2 id="report-table-title" className="font-display text-xl font-medium tracking-[-0.01em]">
+                        <h2 id="report-table-title" className="font-sans text-lg leading-snug font-semibold">
                             Daftar permohonan
                         </h2>
                         <p className="text-muted-foreground text-sm">
@@ -150,7 +158,7 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
                                 }
                                 action={
                                     hasFilters ? (
-                                        <Button variant="outline" onClick={resetFilters}>
+                                        <Button variant="outline" onClick={resetReportFilters}>
                                             <RotateCcw className="size-4" aria-hidden="true" />
                                             Atur ulang filter
                                         </Button>
@@ -181,7 +189,7 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
                                             <TableRow key={request.id}>
                                                 <TableCell className="font-medium whitespace-nowrap tabular-nums">{request.nomor}</TableCell>
                                                 <TableCell className="text-muted-foreground whitespace-nowrap tabular-nums">
-                                                    {formatDateWib(request.diterima_at)}
+                                                    <DateTimeCell value={request.diterima_at} />
                                                 </TableCell>
                                                 <TableCell className="font-medium">{request.nama_pemohon}</TableCell>
                                                 <TableCell>{request.jenis_surat}</TableCell>
@@ -192,13 +200,13 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
                                                     <StatusBadge status={request.status} />
                                                 </TableCell>
                                                 <TableCell className="text-muted-foreground whitespace-nowrap tabular-nums">
-                                                    {formatDateWib(request.selesai_at)}
+                                                    <DateTimeCell value={request.selesai_at} />
                                                 </TableCell>
                                                 <TableCell className="text-right whitespace-nowrap tabular-nums">
                                                     {request.duration_hours === null ? '—' : `${formatDecimal(request.duration_hours)} jam`}
                                                 </TableCell>
                                                 <TableCell className="text-muted-foreground whitespace-nowrap tabular-nums">
-                                                    {formatDateWib(request.due_at)}
+                                                    <DateTimeCell value={request.due_at} />
                                                 </TableCell>
                                                 <TableCell>
                                                     <LatenessBadge lateness={request.lateness} />
@@ -237,15 +245,21 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground text-xs">Diterima</dt>
-                                                    <dd className="mt-0.5 font-medium tabular-nums">{formatDateWib(request.diterima_at)}</dd>
+                                                    <dd className="mt-0.5 font-medium tabular-nums">
+                                                        <DateTimeCell value={request.diterima_at} />
+                                                    </dd>
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground text-xs">Selesai</dt>
-                                                    <dd className="mt-0.5 font-medium tabular-nums">{formatDateWib(request.selesai_at)}</dd>
+                                                    <dd className="mt-0.5 font-medium tabular-nums">
+                                                        <DateTimeCell value={request.selesai_at} />
+                                                    </dd>
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground text-xs">Batas waktu</dt>
-                                                    <dd className="mt-0.5 font-medium tabular-nums">{formatDateWib(request.due_at)}</dd>
+                                                    <dd className="mt-0.5 font-medium tabular-nums">
+                                                        <DateTimeCell value={request.due_at} />
+                                                    </dd>
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground text-xs">Keterlambatan</dt>
@@ -281,6 +295,37 @@ export default function RekapIndex({ requests, summary, period, filters, letterT
     );
 }
 
+function DateTimeCell({ value }: { value: string | null }) {
+    if (!value) {
+        return <span className="text-muted-foreground">—</span>;
+    }
+
+    return (
+        <span className="inline-flex flex-col">
+            <span>{formatReportDate(value)}</span>
+            <span className="text-muted-foreground text-xs">{formatReportTime(value)} WIB</span>
+        </span>
+    );
+}
+
+const latenessStyles: Record<Exclude<ReportLateness, 'not_applicable'>, { badge: string; dot: string; label: string }> = {
+    late: {
+        badge: 'bg-terlambat-bg text-terlambat-fg',
+        dot: 'bg-terlambat-dot',
+        label: 'Terlambat',
+    },
+    on_time: {
+        badge: 'bg-selesai-bg text-selesai-fg',
+        dot: 'bg-selesai-dot',
+        label: 'Tepat waktu',
+    },
+    within_sla: {
+        badge: 'bg-muted text-muted-foreground',
+        dot: 'bg-diterima-dot',
+        label: 'Dalam batas',
+    },
+};
+
 function LatenessBadge({ lateness }: { lateness: ReportLateness }) {
     if (lateness === 'not_applicable') {
         return (
@@ -290,25 +335,7 @@ function LatenessBadge({ lateness }: { lateness: ReportLateness }) {
         );
     }
 
-    const styles: Record<Exclude<ReportLateness, 'not_applicable'>, { badge: string; dot: string; label: string }> = {
-        late: {
-            badge: 'bg-terlambat-bg text-terlambat-fg',
-            dot: 'bg-terlambat-dot',
-            label: 'Terlambat',
-        },
-        on_time: {
-            badge: 'bg-selesai-bg text-selesai-fg',
-            dot: 'bg-selesai-dot',
-            label: 'Tepat waktu',
-        },
-        within_sla: {
-            badge: 'bg-muted text-muted-foreground',
-            dot: 'bg-diterima-dot',
-            label: 'Dalam batas',
-        },
-    };
-
-    const style = styles[lateness];
+    const style = latenessStyles[lateness];
 
     return (
         <span className={cn('inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap', style.badge)}>

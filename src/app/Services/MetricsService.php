@@ -195,12 +195,14 @@ final class MetricsService
             ->get(['petugas_id', 'diterima_at', 'selesai_at']);
 
         foreach ($completedRequests as $request) {
-            if ($request->diterima_at === null || $request->selesai_at === null) {
+            $duration = $this->durationHours($request);
+
+            if ($duration === null) {
                 continue;
             }
 
             $officerId = (int) $request->petugas_id;
-            $durations[$officerId][] = ($request->selesai_at->getTimestamp() - $request->diterima_at->getTimestamp()) / 3600;
+            $durations[$officerId][] = $duration;
         }
 
         $officers = User::query()
@@ -531,11 +533,11 @@ final class MetricsService
         $durations = [];
 
         foreach ($requests as $request) {
-            if ($request->diterima_at === null || $request->selesai_at === null) {
-                continue;
-            }
+            $duration = $this->durationHours($request);
 
-            $durations[] = ($request->selesai_at->getTimestamp() - $request->diterima_at->getTimestamp()) / 3600;
+            if ($duration !== null) {
+                $durations[] = $duration;
+            }
         }
 
         return $durations;
@@ -651,7 +653,6 @@ final class MetricsService
      *     jenis_surat: string,
      *     petugas: string|null,
      *     status: string,
-     *     status_label: string,
      *     diterima_at: string|null,
      *     selesai_at: string|null,
      *     due_at: string|null,
@@ -680,7 +681,6 @@ final class MetricsService
      *     jenis_surat: string,
      *     petugas: string|null,
      *     status: string,
-     *     status_label: string,
      *     diterima_at: string|null,
      *     selesai_at: string|null,
      *     due_at: string|null,
@@ -690,17 +690,12 @@ final class MetricsService
      */
     private function reportRow(ServiceRequest $request, CarbonImmutable $now): array
     {
-        $duration = null;
+        $duration = $request->status === RequestStatus::Selesai
+            ? $this->durationHours($request)
+            : null;
 
-        if (
-            $request->status === RequestStatus::Selesai
-            && $request->diterima_at !== null
-            && $request->selesai_at !== null
-        ) {
-            $duration = round(
-                ($request->selesai_at->getTimestamp() - $request->diterima_at->getTimestamp()) / 3600,
-                2,
-            );
+        if ($duration !== null) {
+            $duration = round($duration, 2);
         }
 
         return [
@@ -710,7 +705,6 @@ final class MetricsService
             'jenis_surat' => $request->letterType->nama,
             'petugas' => $request->officer?->name,
             'status' => $request->status->value,
-            'status_label' => $request->status->label(),
             'diterima_at' => $request->diterima_at?->toIso8601String(),
             'selesai_at' => $request->selesai_at?->toIso8601String(),
             'due_at' => $request->due_at?->toIso8601String(),
@@ -785,6 +779,18 @@ final class MetricsService
         };
     }
 
+    /**
+     * Duration in hours for a finished request, or null when it is not finished.
+     */
+    private function durationHours(ServiceRequest $request): ?float
+    {
+        if ($request->diterima_at === null || $request->selesai_at === null) {
+            return null;
+        }
+
+        return ($request->selesai_at->getTimestamp() - $request->diterima_at->getTimestamp()) / 3600;
+    }
+
     private function isNearLate(ServiceRequest $request, CarbonImmutable $now): bool
     {
         if (! in_array($request->status, [RequestStatus::Diterima, RequestStatus::Diproses], true)) {
@@ -836,10 +842,24 @@ final class MetricsService
             )
             ->when(
                 $filter->lateness === LatenessFilter::OnTime,
-                fn (Builder $query): Builder => $query
-                    ->where('status', RequestStatus::Selesai->value)
-                    ->whereNotNull('selesai_at')
-                    ->whereColumn('selesai_at', '<=', 'due_at'),
+                fn (Builder $query): Builder => $this->whereOnTime($query),
             );
+    }
+
+    /**
+     * Completed requests finished at or before their deadline.
+     *
+     * Rejected and cancelled requests are never on time nor late (PRD 4.3), so
+     * they stay outside the lateness filter.
+     *
+     * @param  Builder<ServiceRequest>  $query
+     * @return Builder<ServiceRequest>
+     */
+    private function whereOnTime(Builder $query): Builder
+    {
+        return $query
+            ->where('status', RequestStatus::Selesai->value)
+            ->whereNotNull('selesai_at')
+            ->whereColumn('selesai_at', '<=', 'due_at');
     }
 }

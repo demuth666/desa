@@ -28,8 +28,8 @@ class ListReportRequest extends FormRequest
     {
         return [
             'periode' => ['nullable', Rule::in(['today', 'week', 'month', 'custom'])],
-            'start' => ['nullable', 'date', 'required_if:periode,custom'],
-            'end' => ['nullable', 'date', 'required_if:periode,custom', 'after_or_equal:start'],
+            'start' => ['nullable', 'date_format:Y-m-d', 'required_if:periode,custom'],
+            'end' => ['nullable', 'date_format:Y-m-d', 'required_if:periode,custom', 'after_or_equal:start'],
             'q' => ['nullable', 'string', 'max:100'],
             'jenis_surat_id' => [
                 'nullable',
@@ -56,9 +56,9 @@ class ListReportRequest extends FormRequest
     {
         return [
             'periode.in' => 'Periode yang dipilih tidak valid.',
-            'start.date' => 'Tanggal awal periode tidak valid.',
+            'start.date_format' => 'Tanggal awal harus memakai format tahun-bulan-tanggal.',
             'start.required_if' => 'Tanggal awal wajib diisi untuk rentang kustom.',
-            'end.date' => 'Tanggal akhir periode tidak valid.',
+            'end.date_format' => 'Tanggal akhir harus memakai format tahun-bulan-tanggal.',
             'end.required_if' => 'Tanggal akhir wajib diisi untuk rentang kustom.',
             'end.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
             'q.string' => 'Kata kunci pencarian harus berupa teks.',

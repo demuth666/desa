@@ -698,7 +698,6 @@ it('applies search and lateness filters to indicators and report rows', function
         'jenis_surat' => 'Surat Uji',
         'petugas' => 'Petugas Satu',
         'status' => RequestStatus::Selesai->value,
-        'status_label' => 'Selesai',
         'duration_hours' => 28.0,
         'lateness' => 'late',
     ]);
