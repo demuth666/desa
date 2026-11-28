@@ -2,16 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Actions\CreateServiceRequest;
+use App\Actions\ImportServiceRequests;
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
 use App\Enums\UserRole;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Services\Import\ImportPreview;
+use App\Services\Import\ImportRow;
+use App\Services\Import\ImportRowState;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
+use RuntimeException;
 
 /**
  * @return list<string>
@@ -463,6 +470,52 @@ it('asks for a new upload when no file is waiting for confirmation', function ()
         ->post(route('impor.store'))
         ->assertRedirect(route('impor.index'))
         ->assertSessionHas('error', 'Tidak ada berkas yang siap diimpor. Unggah berkas terlebih dahulu.');
+});
+
+it('counts an unexpected storage failure exactly once', function (): void {
+    $actor = User::factory()->admin()->create();
+    $letterType = LetterType::factory()->create(['kode' => 'DOMISILI']);
+
+    $row = new ImportRow(
+        line: 2,
+        raw: [
+            'nama_pemohon' => 'Sari Wulandari',
+            'nik_pemohon' => '3204010101010001',
+            'no_hp' => '081200000001',
+            'kode_jenis_surat' => 'DOMISILI',
+            'diterima_at' => '2026-03-01 08:00:00',
+            'status' => 'diterima',
+            'diproses_at' => '',
+            'selesai_at' => '',
+            'keterangan' => 'Keterangan',
+            'catatan' => '',
+        ],
+        namaPemohon: 'Sari Wulandari',
+        nikPemohon: '3204010101010001',
+        noHpPemohon: '081200000001',
+        kodeJenisSurat: 'DOMISILI',
+        letterType: $letterType,
+        diterimaAt: CarbonImmutable::parse('2026-03-01 08:00:00'),
+        status: RequestStatus::Diterima,
+        diprosesAt: null,
+        selesaiAt: null,
+        keterangan: 'Keterangan',
+        catatan: null,
+    );
+
+    $preview = new ImportPreview([$row], [], 'impor.csv');
+
+    $createServiceRequest = Mockery::mock(CreateServiceRequest::class);
+    $createServiceRequest->shouldReceive('handle')->once()->andThrow(new RuntimeException('Database unavailable'));
+
+    $outcome = (new ImportServiceRequests($createServiceRequest))->handle($preview, $actor);
+
+    expect($outcome->imported)->toBe(0)
+        ->and($outcome->skipped)->toBe(0)
+        ->and($outcome->failed)->toBe(1)
+        ->and($outcome->failures)->toHaveCount(1)
+        ->and($outcome->failures[0]->line)->toBe(2)
+        ->and($outcome->failures[0]->state())->toBe(ImportRowState::Invalid);
 });
 
 it('forbids roles outside admin and village staff', function (UserRole $role): void {

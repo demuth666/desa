@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exports;
 
+use App\Services\Import\ServiceRequestImportColumns;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 
@@ -29,17 +30,6 @@ final class ServiceRequestImportTemplate implements FromArray, WithHeadings
      */
     public function headings(): array
     {
-        return [
-            'nama_pemohon',
-            'nik_pemohon',
-            'no_hp',
-            'kode_jenis_surat',
-            'diterima_at',
-            'status',
-            'diproses_at',
-            'selesai_at',
-            'keterangan',
-            'catatan',
-        ];
+        return ServiceRequestImportColumns::ALL;
     }
 }

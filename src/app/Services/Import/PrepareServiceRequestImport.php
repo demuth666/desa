@@ -23,14 +23,6 @@ final class PrepareServiceRequestImport
 {
     public const MAX_ROWS = 2000;
 
-    private const REQUIRED_COLUMNS = [
-        'nama_pemohon',
-        'nik_pemohon',
-        'kode_jenis_surat',
-        'diterima_at',
-        'status',
-    ];
-
     public function handle(string $path, ?string $fileName = null): ImportPreview
     {
         $parsed = $this->readRows($path);
@@ -107,7 +99,7 @@ final class PrepareServiceRequestImport
                 return ['rows' => [], 'errors' => ['Header CSV memuat nama kolom ganda.']];
             }
 
-            $missingColumns = array_values(array_diff(self::REQUIRED_COLUMNS, $headers));
+            $missingColumns = array_values(array_diff(ServiceRequestImportColumns::REQUIRED, $headers));
 
             if ($missingColumns !== []) {
                 return ['rows' => [], 'errors' => ['Kolom wajib tidak ditemukan: '.implode(', ', $missingColumns).'.']];

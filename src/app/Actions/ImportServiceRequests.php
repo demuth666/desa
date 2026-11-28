@@ -35,6 +35,13 @@ final class ImportServiceRequests
     {
         $importable = $preview->validRows();
         $residents = $this->residentsFor($importable);
+
+        // Snapshot the preview's decisions before the batches run. A storage
+        // failure turns a valid row into an invalid one, so reading the
+        // preview afterwards would count the same row twice.
+        $invalid = $preview->invalidRows();
+        $duplicates = $preview->duplicateRows();
+
         $imported = 0;
         $unexpectedFailures = [];
 
@@ -56,9 +63,6 @@ final class ImportServiceRequests
                 }
             }
         }
-
-        $invalid = $preview->invalidRows();
-        $duplicates = $preview->duplicateRows();
 
         $failures = [...$invalid, ...$duplicates, ...$unexpectedFailures];
         usort($failures, static fn (ImportRow $left, ImportRow $right): int => $left->line <=> $right->line);

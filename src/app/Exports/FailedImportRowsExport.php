@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exports;
 
 use App\Services\Import\ImportRow;
+use App\Services\Import\ServiceRequestImportColumns;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 
@@ -26,20 +27,18 @@ final class FailedImportRowsExport implements FromArray, WithHeadings
      */
     public function array(): array
     {
-        return array_map(static fn (ImportRow $row): array => [
-            $row->line,
-            $row->raw['nama_pemohon'] ?? '',
-            $row->raw['nik_pemohon'] ?? '',
-            $row->raw['no_hp'] ?? '',
-            $row->raw['kode_jenis_surat'] ?? '',
-            $row->raw['diterima_at'] ?? '',
-            $row->raw['status'] ?? '',
-            $row->raw['diproses_at'] ?? '',
-            $row->raw['selesai_at'] ?? '',
-            $row->raw['keterangan'] ?? '',
-            $row->raw['catatan'] ?? '',
-            implode(' ', $row->failureReasons()),
-        ], $this->rows);
+        return array_map(static function (ImportRow $row): array {
+            $values = array_map(
+                static fn (string $column): string => $row->raw[$column] ?? '',
+                ServiceRequestImportColumns::ALL,
+            );
+
+            return [
+                $row->line,
+                ...$values,
+                implode(' ', $row->failureReasons()),
+            ];
+        }, $this->rows);
     }
 
     /**
@@ -47,19 +46,6 @@ final class FailedImportRowsExport implements FromArray, WithHeadings
      */
     public function headings(): array
     {
-        return [
-            'baris',
-            'nama_pemohon',
-            'nik_pemohon',
-            'no_hp',
-            'kode_jenis_surat',
-            'diterima_at',
-            'status',
-            'diproses_at',
-            'selesai_at',
-            'keterangan',
-            'catatan',
-            'alasan',
-        ];
+        return ['baris', ...ServiceRequestImportColumns::ALL, 'alasan'];
     }
 }

@@ -39,7 +39,7 @@ final class ImportPreview
      */
     public function invalidRows(): array
     {
-        return array_values(array_filter($this->rows, static fn (ImportRow $row): bool => $row->state() === 'invalid'));
+        return array_values(array_filter($this->rows, static fn (ImportRow $row): bool => $row->state() === ImportRowState::Invalid));
     }
 
     /**

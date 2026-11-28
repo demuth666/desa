@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\ImportServiceRequests;
-use App\Exports\FailedImportRowsExport;
+use App\Actions\StoreImportFailureReport;
 use App\Exports\ServiceRequestImportTemplate;
 use App\Http\Requests\Import\ConfirmImportRequest;
 use App\Http\Requests\Import\PreviewImportRequest;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
-use App\Services\Import\ImportOutcome;
 use App\Services\Import\ImportRow;
 use App\Services\Import\PrepareServiceRequestImport;
 use Illuminate\Http\RedirectResponse;
@@ -133,6 +132,7 @@ class ImportController extends Controller
         ConfirmImportRequest $request,
         PrepareServiceRequestImport $prepare,
         ImportServiceRequests $import,
+        StoreImportFailureReport $storeFailureReport,
     ): RedirectResponse {
         /** @var User $actor */
         $actor = $request->user();
@@ -164,7 +164,7 @@ class ImportController extends Controller
         $outcome = $import->handle($preview, $actor);
         $failureReportUrl = $outcome->failures === []
             ? null
-            : $this->storeFailureReport($outcome, $actor);
+            : $storeFailureReport->handle($outcome, $actor);
 
         $this->forgetPending($request);
 
@@ -217,24 +217,5 @@ class ImportController extends Controller
         }
 
         $request->session()->forget('import_pending');
-    }
-
-    private function storeFailureReport(ImportOutcome $outcome, User $actor): string
-    {
-        $token = Str::random(48);
-        $filename = 'laporan-gagal-impor-'.now()->format('Ymd-His').'.csv';
-        $contents = Excel::raw(new FailedImportRowsExport($outcome->failures), ExcelWriter::CSV);
-
-        Cache::put(
-            'import-failure-report:'.$token,
-            [
-                'user_id' => $actor->getKey(),
-                'filename' => $filename,
-                'contents' => $contents,
-            ],
-            now()->addHours(2),
-        );
-
-        return route('impor.failure-report', ['token' => $token]);
     }
 }

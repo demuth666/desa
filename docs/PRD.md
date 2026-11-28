@@ -121,7 +121,7 @@ Halaman tabel dengan filter: periode, jenis surat, status, petugas, keterlambata
 ### F7. Impor CSV
 Halaman impor untuk admin dan perangkat desa, untuk memasukkan data permohonan historis atau data dari sistem lain. Alur: unduh templat CSV, unggah, **pratinjau dan validasi** per baris, konfirmasi impor, lalu ringkasan hasil (berhasil/gagal) dengan unduhan laporan baris yang gagal.
 
-Kolom: `nama_pemohon`, `nik_pemohon`, `no_hp`, `kode_jenis_surat`, `diterima_at`, `status`, `diproses_at` (opsional), `selesai_at` (opsional), `keterangan`. Baris valid tetap masuk walau ada baris lain yang gagal. Kronologi harus masuk akal (selesai tidak boleh sebelum diterima). Sumber dicatat `import`. Impor dijalankan dalam transaksi per batch dan aman dari duplikasi berdasarkan kombinasi NIK, jenis surat, dan `diterima_at`.
+Kolom: `nama_pemohon`, `nik_pemohon`, `no_hp` (opsional), `kode_jenis_surat`, `diterima_at`, `status`, `diproses_at` (opsional), `selesai_at` (opsional), `keterangan` (opsional), `catatan` (opsional; wajib untuk status `ditolak`). Baris valid tetap masuk walau ada baris lain yang gagal. Kronologi harus masuk akal: `selesai` tidak boleh sebelum `diterima`, waktu tidak boleh di masa depan, dan baris `selesai` tanpa `diproses_at` memakai waktu `diterima` sebagai waktu proses agar linimasa tetap urut. Jika NIK cocok dengan akun warga, permohonan ditautkan ke akun tersebut. Sumber dicatat `import`. Impor dijalankan dalam transaksi per batch dan aman dari duplikasi berdasarkan kombinasi NIK, jenis surat, dan `diterima_at`; indeks unik di database menjadi pengaman terakhir.
 
 ### F8. Survei kepuasan
 Setelah permohonan berstatus selesai, warga pemilik melihat ajakan mengisi survei (sekali per permohonan). Isi: rating 1 sampai 5 untuk kecepatan, keramahan petugas, dan kejelasan informasi, plus komentar opsional. Skor rata-rata tampil di dashboard dan rekap, serta daftar komentar terbaru di dashboard.
@@ -133,7 +133,7 @@ Admin mengelola jenis surat (nama, kode, SLA jam, aktif/nonaktif) dan pengguna (
 
 - **users**: id, name, email (unik), password, role, nik (unik, nullable untuk non-warga), no_hp, alamat, is_active, timestamps.
 - **jenis_surat**: id, kode (unik), nama, sla_jam, is_active, timestamps.
-- **permohonan**: id, nomor (unik), user_id (nullable, warga), nama_pemohon, nik_pemohon, no_hp_pemohon, jenis_surat_id, keterangan, status, sumber (`warga`/`manual`/`import`), petugas_id (nullable), diterima_at, diproses_at, selesai_at, due_at, catatan, timestamps, soft deletes. Indeks: status, diterima_at, due_at, jenis_surat_id, petugas_id, user_id.
+- **permohonan**: id, nomor (unik), user_id (nullable, warga), nama_pemohon, nik_pemohon, no_hp_pemohon, jenis_surat_id, keterangan, status, sumber (`warga`/`manual`/`import`), petugas_id (nullable), diterima_at, diproses_at, selesai_at, due_at, catatan, timestamps, soft deletes. Indeks: status, diterima_at, due_at, jenis_surat_id, petugas_id, user_id; indeks unik (nik_pemohon, jenis_surat_id, diterima_at) untuk mencegah duplikasi impor.
 - **permohonan_status_logs**: id, permohonan_id, status_dari, status_ke, diubah_oleh, catatan, created_at.
 - **survei_kepuasan**: id, permohonan_id (unik), user_id, rating_kecepatan, rating_keramahan, rating_kejelasan, skor_rata, komentar, timestamps.
 

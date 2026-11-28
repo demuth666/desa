@@ -49,12 +49,12 @@ final class ImportRow
         return ! $this->isDuplicate() && $this->errors === [];
     }
 
-    public function state(): string
+    public function state(): ImportRowState
     {
         return match (true) {
-            $this->isDuplicate() => 'duplicate',
-            $this->errors !== [] => 'invalid',
-            default => 'valid',
+            $this->isDuplicate() => ImportRowState::Duplicate,
+            $this->errors !== [] => ImportRowState::Invalid,
+            default => ImportRowState::Valid,
         };
     }
 
@@ -113,7 +113,7 @@ final class ImportRow
             'status' => $this->status?->value,
             'status_label' => $this->status?->label(),
             'status_raw' => $this->rawValue('status'),
-            'state' => $this->state(),
+            'state' => $this->state()->value,
             'errors' => $this->failureReasons(),
         ];
     }
