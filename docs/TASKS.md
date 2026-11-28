@@ -39,7 +39,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* jenis surat terpakai tidak dapat dihapus.
   *Dependensi:* T04.
 
-- [ ] **T07. Service pembuatan permohonan.**
+- [x] **T07. Service pembuatan permohonan.**
   Action yang membuat nomor, menghitung `due_at`, mencatat log awal. Dipakai oleh warga, petugas, dan impor.
   *Selesai bila:* test nomor unik dan `due_at` benar.
   *Dependensi:* T03.
