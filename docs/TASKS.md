@@ -54,7 +54,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* data manual muncul di daftar dengan sumber `manual`.
   *Dependensi:* T07.
 
-- [ ] **T10. Alur status dan linimasa.**
+- [x] **T10. Alur status dan linimasa.**
   Service transisi status sesuai PRD 4.3, halaman detail dengan tombol aksi yang hanya menampilkan transisi valid, linimasa dari log.
   *Selesai bila:* transisi ilegal ditolak, timestamp dan log terisi, catatan wajib saat ditolak.
   *Dependensi:* T07, T09.

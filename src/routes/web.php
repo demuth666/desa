@@ -18,6 +18,9 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
     })->name('dashboard');
 
     Route::get('permohonan', [ServiceRequestController::class, 'index'])->name('permohonan.index');
+    Route::get('permohonan/{serviceRequest}', [ServiceRequestController::class, 'show'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan.show');
 
     Route::get('rekap', function () {
         return Inertia::render('rekap/index');
@@ -27,6 +30,9 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
 Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {
     Route::get('permohonan/create', [ServiceRequestController::class, 'create'])->name('permohonan.create');
     Route::post('permohonan', [ServiceRequestController::class, 'store'])->name('permohonan.store');
+    Route::patch('permohonan/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan.update-status');
 
     Route::get('impor', function () {
         return Inertia::render('impor/index');

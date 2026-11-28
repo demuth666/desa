@@ -1,15 +1,16 @@
+import { InfoItem } from '@/components/info-item';
 import { PageHeader } from '@/components/page-header';
-import { StatusBadge, statusDotClassName } from '@/components/status-badge';
+import { StatusBadge } from '@/components/status-badge';
+import { StatusTimeline } from '@/components/status-timeline';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { formatDateTimeWib, formatRelativeWib } from '@/lib/date';
-import { cn } from '@/lib/utils';
+import { formatDateTimeWib } from '@/lib/date';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { CircleAlert, CircleCheck, Info, XCircle } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { CancelRequestDialog } from './cancel-request-dialog';
 import { type OwnRequestDetail } from './types';
 
@@ -136,37 +137,7 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                             <CardDescription>Setiap perubahan status tercatat di sini.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {request.timeline.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">Belum ada catatan status untuk permohonan ini.</p>
-                            ) : (
-                                <div className="relative">
-                                    <span className="bg-border absolute top-2 bottom-2 left-[7px] w-px" aria-hidden="true" />
-                                    <ol className="relative space-y-6">
-                                        {request.timeline.map((entry) => (
-                                            <li key={entry.id} className="relative pl-7">
-                                                <span
-                                                    className={cn(
-                                                        'ring-card absolute top-1.5 left-0 size-3.5 rounded-full ring-4',
-                                                        statusDotClassName(entry.status),
-                                                    )}
-                                                    aria-hidden="true"
-                                                />
-                                                <p className="text-sm font-medium">{entry.status_label}</p>
-                                                <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
-                                                    {formatDateTimeWib(entry.created_at)}
-                                                </p>
-                                                <p className="text-muted-foreground mt-0.5 text-xs">
-                                                    {formatRelativeWib(entry.created_at)}
-                                                    {entry.actor ? ` · Oleh ${entry.actor}` : ''}
-                                                </p>
-                                                {entry.catatan && (
-                                                    <p className="bg-muted/60 mt-2 rounded-md p-3 text-sm leading-relaxed">{entry.catatan}</p>
-                                                )}
-                                            </li>
-                                        ))}
-                                    </ol>
-                                </div>
-                            )}
+                            <StatusTimeline entries={request.timeline} />
                         </CardContent>
                     </Card>
                 </div>
@@ -174,14 +145,5 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
 
             {cancelOpen && <CancelRequestDialog request={request} onClose={() => setCancelOpen(false)} />}
         </AppLayout>
-    );
-}
-
-function InfoItem({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <div>
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="mt-0.5 text-sm font-medium break-words">{children}</dd>
-        </div>
     );
 }

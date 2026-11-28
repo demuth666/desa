@@ -80,6 +80,17 @@ it('allows only admin and village staff to record manual requests', function (Us
     'warga' => [UserRole::Warga, false],
 ]);
 
+it('lets only admin and village staff view the full NIK', function (UserRole $role, bool $expected): void {
+    $user = User::factory()->create(['role' => $role]);
+
+    expect(Gate::forUser($user)->allows('viewFullNik', ServiceRequest::class))->toBe($expected);
+})->with([
+    'admin' => [UserRole::Admin, true],
+    'perangkat desa' => [UserRole::PerangkatDesa, true],
+    'kepala desa' => [UserRole::KepalaDesa, false],
+    'warga' => [UserRole::Warga, false],
+]);
+
 it('allows only admin and village staff to change a request status', function (UserRole $role, bool $expected): void {
     $user = User::factory()->create(['role' => $role]);
     $serviceRequest = ServiceRequest::factory()->create();

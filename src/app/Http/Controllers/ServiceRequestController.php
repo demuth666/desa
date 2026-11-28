@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\CreateManualServiceRequest;
+use App\Actions\TransitionServiceRequest;
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
+use App\Exceptions\InvalidStatusTransition;
 use App\Http\Requests\ServiceRequest\ListServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\StoreManualServiceRequestRequest;
+use App\Http\Requests\ServiceRequest\UpdateServiceRequestStatusRequest;
 use App\Models\LetterType;
+use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Nik;
+use App\Support\StatusLogEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -146,5 +151,93 @@ class ServiceRequestController extends Controller
 
         return to_route('permohonan.index')
             ->with('success', 'Permohonan manual berhasil dicatat. Nomor '.$serviceRequest->nomor.'.');
+    }
+
+    /**
+     * Show one request with its action buttons and status timeline.
+     */
+    public function show(ServiceRequest $serviceRequest): Response
+    {
+        Gate::authorize('view', $serviceRequest);
+
+        $serviceRequest->load([
+            'letterType:id,nama',
+            'officer:id,name',
+            'statusLogs' => fn ($query) => $query
+                ->with('changedBy:id,name')
+                ->orderBy('created_at')
+                ->orderBy('id'),
+        ]);
+
+        // PRD 4.5: the full NIK is only visible to admin and village staff.
+        $canSeeFullNik = Gate::allows('viewFullNik', ServiceRequest::class);
+        $canUpdateStatus = Gate::allows('updateStatus', $serviceRequest);
+
+        return Inertia::render('permohonan/show', [
+            'request' => [
+                'id' => $serviceRequest->id,
+                'nomor' => $serviceRequest->nomor,
+                'jenis_surat' => [
+                    'nama' => $serviceRequest->letterType->nama,
+                ],
+                'status' => $serviceRequest->status->value,
+                'is_final' => $serviceRequest->status->isFinal(),
+                'sumber_label' => $serviceRequest->sumber->label(),
+                'keterangan' => $serviceRequest->keterangan,
+                'catatan' => $serviceRequest->catatan,
+                'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
+                'diproses_at' => $serviceRequest->diproses_at?->toIso8601String(),
+                'selesai_at' => $serviceRequest->selesai_at?->toIso8601String(),
+                'due_at' => $serviceRequest->due_at->toIso8601String(),
+                'pemohon' => [
+                    'nama' => $serviceRequest->nama_pemohon,
+                    'nik' => $canSeeFullNik
+                        ? $serviceRequest->nik_pemohon
+                        : Nik::mask($serviceRequest->nik_pemohon),
+                    'no_hp' => $serviceRequest->no_hp_pemohon,
+                ],
+                'petugas' => $serviceRequest->officer?->name,
+                'can_update_status' => $canUpdateStatus,
+                'valid_transitions' => $canUpdateStatus
+                    ? array_map(
+                        static fn (RequestStatus $status): string => $status->value,
+                        $serviceRequest->status->allowedTransitions(),
+                    )
+                    : [],
+                'timeline' => $serviceRequest->statusLogs
+                    ->map(fn (RequestStatusLog $log): array => StatusLogEntry::from($log))
+                    ->all(),
+            ],
+        ]);
+    }
+
+    /**
+     * Apply a status transition and record it in the timeline.
+     */
+    public function updateStatus(
+        UpdateServiceRequestStatusRequest $request,
+        ServiceRequest $serviceRequest,
+        TransitionServiceRequest $transitionServiceRequest,
+    ): RedirectResponse {
+        $data = $request->validated();
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        try {
+            $updated = $transitionServiceRequest->handle(
+                serviceRequest: $serviceRequest,
+                actor: $actor,
+                target: RequestStatus::from($data['status']),
+                note: $data['catatan'] ?? null,
+            );
+        } catch (InvalidStatusTransition $exception) {
+            // The status can change between opening the page and submitting.
+            return to_route('permohonan.show', $serviceRequest)
+                ->with('error', $exception->getMessage());
+        }
+
+        return to_route('permohonan.show', $updated)
+            ->with('success', 'Status permohonan diperbarui menjadi '.$updated->status->label().'.');
     }
 }

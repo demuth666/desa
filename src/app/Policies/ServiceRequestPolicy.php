@@ -61,6 +61,14 @@ class ServiceRequestPolicy
     }
 
     /**
+     * PRD 4.5: only admin and village staff may see the full NIK on the detail page.
+     */
+    public function viewFullNik(User $user): bool
+    {
+        return $user->hasAnyRole(UserRole::Admin, UserRole::PerangkatDesa);
+    }
+
+    /**
      * Only admin and village staff may move a request through its statuses.
      */
     public function updateStatus(User $user, ServiceRequest $serviceRequest): bool

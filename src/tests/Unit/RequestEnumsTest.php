@@ -32,3 +32,23 @@ it('labels every request source in Indonesian', function (RequestSource $source,
     'manual' => [RequestSource::Manual, 'Manual'],
     'import' => [RequestSource::Import, 'Impor'],
 ]);
+
+it('defines the status transitions allowed by the business rules', function (RequestStatus $status, array $allowed): void {
+    expect(array_map(static fn (RequestStatus $item): string => $item->value, $status->allowedTransitions()))->toBe($allowed);
+})->with([
+    'diterima' => [RequestStatus::Diterima, ['diproses', 'ditolak', 'dibatalkan']],
+    'diproses' => [RequestStatus::Diproses, ['selesai', 'ditolak']],
+    'selesai' => [RequestStatus::Selesai, []],
+    'ditolak' => [RequestStatus::Ditolak, []],
+    'dibatalkan' => [RequestStatus::Dibatalkan, []],
+]);
+
+it('checks whether a transition is allowed', function (): void {
+    expect(RequestStatus::Diterima->canTransitionTo(RequestStatus::Diproses))->toBeTrue()
+        ->and(RequestStatus::Diterima->canTransitionTo(RequestStatus::Ditolak))->toBeTrue()
+        ->and(RequestStatus::Diterima->canTransitionTo(RequestStatus::Dibatalkan))->toBeTrue()
+        ->and(RequestStatus::Diterima->canTransitionTo(RequestStatus::Selesai))->toBeFalse()
+        ->and(RequestStatus::Diproses->canTransitionTo(RequestStatus::Selesai))->toBeTrue()
+        ->and(RequestStatus::Diproses->canTransitionTo(RequestStatus::Dibatalkan))->toBeFalse()
+        ->and(RequestStatus::Selesai->canTransitionTo(RequestStatus::Ditolak))->toBeFalse();
+});

@@ -1,4 +1,5 @@
 import type { ServiceRequestStatus } from '@/components/status-badge';
+import type { StatusTimelineEntry } from '@/components/status-timeline';
 
 export interface TimelinePreviewEntry {
     status: ServiceRequestStatus;
@@ -6,11 +7,7 @@ export interface TimelinePreviewEntry {
     created_at: string | null;
 }
 
-export interface TimelineEntry extends TimelinePreviewEntry {
-    id: number;
-    actor: string | null;
-    catatan: string | null;
-}
+export type TimelineEntry = StatusTimelineEntry;
 
 export interface OwnRequestSummary {
     id: number;

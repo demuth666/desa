@@ -15,7 +15,7 @@ import { formatDateTimeWib } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CircleAlert, CircleCheck, Plus, RotateCcw, Search } from 'lucide-react';
+import { ArrowRight, CircleAlert, CircleCheck, Plus, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useState, type FormEventHandler } from 'react';
 import {
     type FilterOption,
@@ -224,7 +224,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                     ) : (
                         <>
                             <div className="hidden min-[1440px]:block">
-                                <Table className="min-w-[1040px]">
+                                <Table className="min-w-[1140px]">
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Nomor</TableHead>
@@ -234,6 +234,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                             <TableHead>Batas waktu</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead>Sumber</TableHead>
+                                            <TableHead className="text-right">Aksi</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -258,6 +259,14 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                                 </TableCell>
                                                 <TableCell>
                                                     <SourceBadge source={request.sumber} label={request.sumber_label} />
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button asChild variant="ghost" size="sm">
+                                                        <Link href={route('permohonan.show', request.id)}>
+                                                            Lihat detail
+                                                            <ArrowRight className="size-4" aria-hidden="true" />
+                                                        </Link>
+                                                    </Button>
                                                 </TableCell>
                                             </TableRow>
                                         ))}
@@ -300,6 +309,15 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                                     <dd className="mt-0.5 font-medium tabular-nums">{formatDateTimeWib(request.due_at)}</dd>
                                                 </div>
                                             </dl>
+
+                                            <div className="border-border mt-4 flex justify-end border-t pt-3">
+                                                <Button asChild variant="ghost" size="sm" className="h-11 w-full justify-center sm:h-9 sm:w-auto">
+                                                    <Link href={route('permohonan.show', request.id)}>
+                                                        Lihat detail
+                                                        <ArrowRight className="size-4" aria-hidden="true" />
+                                                    </Link>
+                                                </Button>
+                                            </div>
                                         </Card>
                                     </li>
                                 ))}

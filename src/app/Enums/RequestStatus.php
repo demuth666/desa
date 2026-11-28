@@ -30,4 +30,21 @@ enum RequestStatus: string
             self::Selesai, self::Ditolak, self::Dibatalkan => true,
         };
     }
+
+    /**
+     * @return list<self>
+     */
+    public function allowedTransitions(): array
+    {
+        return match ($this) {
+            self::Diterima => [self::Diproses, self::Ditolak, self::Dibatalkan],
+            self::Diproses => [self::Selesai, self::Ditolak],
+            self::Selesai, self::Ditolak, self::Dibatalkan => [],
+        };
+    }
+
+    public function canTransitionTo(self $status): bool
+    {
+        return in_array($status, $this->allowedTransitions(), true);
+    }
 }

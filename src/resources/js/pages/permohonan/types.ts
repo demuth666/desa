@@ -1,4 +1,5 @@
 import type { ServiceRequestStatus } from '@/components/status-badge';
+import type { StatusTimelineEntry } from '@/components/status-timeline';
 
 export type RequestSource = 'warga' | 'manual' | 'import';
 
@@ -49,4 +50,32 @@ export interface StaffRequestFilters {
     jenis_surat_id: string;
     sumber: string;
     [key: string]: string;
+}
+
+export type TransitionTarget = Exclude<ServiceRequestStatus, 'diterima'>;
+
+export interface StaffRequestDetail {
+    id: number;
+    nomor: string;
+    jenis_surat: {
+        nama: string;
+    };
+    status: ServiceRequestStatus;
+    is_final: boolean;
+    sumber_label: string;
+    keterangan: string | null;
+    catatan: string | null;
+    diterima_at: string;
+    diproses_at: string | null;
+    selesai_at: string | null;
+    due_at: string;
+    pemohon: {
+        nama: string;
+        nik: string;
+        no_hp: string | null;
+    };
+    petugas: string | null;
+    can_update_status: boolean;
+    valid_transitions: TransitionTarget[];
+    timeline: StatusTimelineEntry[];
 }

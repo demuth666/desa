@@ -13,6 +13,7 @@ use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Nik;
+use App\Support\StatusLogEntry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -164,14 +165,7 @@ class OwnServiceRequestController extends Controller
                 'petugas' => $serviceRequest->officer?->name,
                 'can_cancel' => Gate::allows('cancel', $serviceRequest),
                 'timeline' => $serviceRequest->statusLogs
-                    ->map(fn (RequestStatusLog $log): array => [
-                        'id' => $log->id,
-                        'status' => $log->status_ke->value,
-                        'status_label' => $log->status_ke->label(),
-                        'created_at' => $log->created_at?->toIso8601String(),
-                        'actor' => $log->changedBy?->name,
-                        'catatan' => $log->catatan,
-                    ])
+                    ->map(fn (RequestStatusLog $log): array => StatusLogEntry::from($log))
                     ->all(),
             ],
         ]);
