@@ -7,6 +7,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -85,5 +86,48 @@ class User extends Authenticatable
     public function satisfactionSurveys(): HasMany
     {
         return $this->hasMany(SatisfactionSurvey::class);
+    }
+
+    /**
+     * @return HasMany<RequestStatusLog, $this>
+     */
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(RequestStatusLog::class, 'diubah_oleh');
+    }
+
+    /**
+     * Add the counts used to decide whether an account has service history.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithServiceHistory(Builder $query): Builder
+    {
+        return $query->withCount($this->serviceHistoryCounts());
+    }
+
+    public function hasServiceHistory(): bool
+    {
+        if (! array_key_exists('history_service_requests_count', $this->attributes)) {
+            $this->loadCount($this->serviceHistoryCounts());
+        }
+
+        return $this->history_service_requests_count
+            + $this->history_handled_requests_count
+            + $this->history_surveys_count
+            + $this->history_status_logs_count > 0;
+    }
+
+    /**
+     * @return array<string, \Closure(Builder<static>): void>
+     */
+    private function serviceHistoryCounts(): array
+    {
+        return [
+            'serviceRequests as history_service_requests_count' => fn (Builder $query) => $query->withTrashed(),
+            'handledServiceRequests as history_handled_requests_count' => fn (Builder $query) => $query->withTrashed(),
+            'satisfactionSurveys as history_surveys_count',
+            'statusLogs as history_status_logs_count',
+        ];
     }
 }

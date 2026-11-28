@@ -28,4 +28,19 @@ class UserPolicy
     {
         return $user->hasAnyRole(UserRole::Admin);
     }
+
+    public function changeRole(User $user, User $target): bool
+    {
+        return $user->hasAnyRole(UserRole::Admin) && ! $user->is($target);
+    }
+
+    public function deactivate(User $user, User $target): bool
+    {
+        return $user->hasAnyRole(UserRole::Admin) && ! $user->is($target);
+    }
+
+    public function delete(User $user, User $target): bool
+    {
+        return $user->hasAnyRole(UserRole::Admin) && ! $user->is($target);
+    }
 }

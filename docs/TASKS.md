@@ -59,7 +59,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* transisi ilegal ditolak, timestamp dan log terisi, catatan wajib saat ditolak.
   *Dependensi:* T07, T09.
 
-- [ ] **T11. Kelola pengguna (admin).**
+- [x] **T11. Kelola pengguna (admin).**
   CRUD pengguna, ubah peran, aktif/nonaktif, reset kata sandi.
   *Selesai bila:* pengguna nonaktif tidak bisa login.
   *Dependensi:* T04.

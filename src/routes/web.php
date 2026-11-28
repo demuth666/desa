@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\LetterTypeController;
 use App\Http\Controllers\OwnServiceRequestController;
 use App\Http\Controllers\ServiceRequestController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -58,9 +59,20 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::patch('jenis-surat/{letterType}/status', [LetterTypeController::class, 'updateStatus'])->name('jenis-surat.update-status');
     Route::delete('jenis-surat/{letterType}', [LetterTypeController::class, 'destroy'])->name('jenis-surat.destroy');
 
-    Route::get('pengguna', function () {
-        return Inertia::render('pengguna/index');
-    })->name('pengguna.index');
+    Route::get('pengguna', [UserController::class, 'index'])->name('pengguna.index');
+    Route::post('pengguna', [UserController::class, 'store'])->name('pengguna.store');
+    Route::put('pengguna/{user}', [UserController::class, 'update'])
+        ->whereNumber('user')
+        ->name('pengguna.update');
+    Route::patch('pengguna/{user}/status', [UserController::class, 'updateStatus'])
+        ->whereNumber('user')
+        ->name('pengguna.update-status');
+    Route::patch('pengguna/{user}/password', [UserController::class, 'resetPassword'])
+        ->whereNumber('user')
+        ->name('pengguna.reset-password');
+    Route::delete('pengguna/{user}', [UserController::class, 'destroy'])
+        ->whereNumber('user')
+        ->name('pengguna.destroy');
 });
 
 require __DIR__.'/settings.php';
