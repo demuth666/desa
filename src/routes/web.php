@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LetterTypeController;
 use App\Http\Controllers\OwnServiceRequestController;
 use App\Http\Controllers\ReportController;
@@ -34,9 +35,13 @@ Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {
         ->whereNumber('serviceRequest')
         ->name('permohonan.update-status');
 
-    Route::get('impor', function () {
-        return Inertia::render('impor/index');
-    })->name('impor.index');
+    Route::get('impor', [ImportController::class, 'index'])->name('impor.index');
+    Route::get('impor/templat', [ImportController::class, 'template'])->name('impor.template');
+    Route::post('impor/pratinjau', [ImportController::class, 'preview'])->name('impor.preview');
+    Route::post('impor', [ImportController::class, 'store'])->name('impor.store');
+    Route::get('impor/laporan-gagal/{token}', [ImportController::class, 'failureReport'])
+        ->where('token', '[A-Za-z0-9]+')
+        ->name('impor.failure-report');
 });
 
 Route::middleware(['auth', 'role:warga'])->group(function () {

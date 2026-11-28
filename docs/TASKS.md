@@ -88,7 +88,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* jumlah baris file sama dengan hasil filter di layar.
   *Dependensi:* T14.
 
-- [ ] **T16. Impor CSV.**
+- [x] **T16. Impor CSV.**
   Templat CSV, unggah, pratinjau validasi, konfirmasi, laporan hasil, deteksi duplikat, validasi kronologi, referensi jenis surat berdasarkan kode.
   *Selesai bila:* file campuran valid/tidak valid menghasilkan hanya baris valid yang masuk, laporan gagal bisa diunduh, impor ulang file yang sama tidak menggandakan data.
   *Dependensi:* T07, T10.
