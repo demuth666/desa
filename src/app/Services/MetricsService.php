@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\LatenessFilter;
 use App\Enums\RequestStatus;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * Single source of truth for every indicator in PRD 4.4.
@@ -639,6 +642,96 @@ final class MetricsService
     }
 
     /**
+     * Paginated report rows for the rekap page and the Excel export.
+     *
+     * @return LengthAwarePaginator<int, array{
+     *     id: int,
+     *     nomor: string,
+     *     nama_pemohon: string,
+     *     jenis_surat: string,
+     *     petugas: string|null,
+     *     status: string,
+     *     status_label: string,
+     *     diterima_at: string|null,
+     *     selesai_at: string|null,
+     *     due_at: string|null,
+     *     duration_hours: float|null,
+     *     lateness: string
+     * }>
+     */
+    public function reportRows(MetricsFilter $filter, int $perPage = 20): LengthAwarePaginator
+    {
+        $now = CarbonImmutable::now();
+
+        return $this->query($filter)
+            ->with(['letterType:id,nama', 'officer:id,name'])
+            ->orderByDesc('diterima_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(fn (ServiceRequest $request): array => $this->reportRow($request, $now));
+    }
+
+    /**
+     * @return array{
+     *     id: int,
+     *     nomor: string,
+     *     nama_pemohon: string,
+     *     jenis_surat: string,
+     *     petugas: string|null,
+     *     status: string,
+     *     status_label: string,
+     *     diterima_at: string|null,
+     *     selesai_at: string|null,
+     *     due_at: string|null,
+     *     duration_hours: float|null,
+     *     lateness: string
+     * }
+     */
+    private function reportRow(ServiceRequest $request, CarbonImmutable $now): array
+    {
+        $duration = null;
+
+        if (
+            $request->status === RequestStatus::Selesai
+            && $request->diterima_at !== null
+            && $request->selesai_at !== null
+        ) {
+            $duration = round(
+                ($request->selesai_at->getTimestamp() - $request->diterima_at->getTimestamp()) / 3600,
+                2,
+            );
+        }
+
+        return [
+            'id' => $request->getKey(),
+            'nomor' => $request->nomor,
+            'nama_pemohon' => $request->nama_pemohon,
+            'jenis_surat' => $request->letterType->nama,
+            'petugas' => $request->officer?->name,
+            'status' => $request->status->value,
+            'status_label' => $request->status->label(),
+            'diterima_at' => $request->diterima_at?->toIso8601String(),
+            'selesai_at' => $request->selesai_at?->toIso8601String(),
+            'due_at' => $request->due_at?->toIso8601String(),
+            'duration_hours' => $duration,
+            'lateness' => $this->latenessState($request, $now),
+        ];
+    }
+
+    /**
+     * @return 'late'|'on_time'|'within_sla'|'not_applicable'
+     */
+    private function latenessState(ServiceRequest $request, CarbonImmutable $now): string
+    {
+        return match ($request->status) {
+            RequestStatus::Selesai => $this->isLate($request, $now) ? 'late' : 'on_time',
+            RequestStatus::Diterima, RequestStatus::Diproses => $this->isLate($request, $now) ? 'late' : 'within_sla',
+            RequestStatus::Ditolak, RequestStatus::Dibatalkan => 'not_applicable',
+        };
+    }
+
+    /**
      * @return array{
      *     id: int,
      *     nomor: string,
@@ -727,6 +820,26 @@ final class MetricsService
             ->when(
                 $filter->status !== null,
                 fn (Builder $query): Builder => $query->where('status', $filter->status->value),
+            )
+            ->when($filter->search !== null, function (Builder $query) use ($filter): void {
+                $term = LikePattern::contains((string) $filter->search);
+
+                $query->where(function (Builder $query) use ($term): void {
+                    $query
+                        ->whereLike('nomor', $term, false)
+                        ->orWhereLike('nama_pemohon', $term, false);
+                });
+            })
+            ->when(
+                $filter->lateness === LatenessFilter::Late,
+                fn (Builder $query): Builder => $this->whereLate($query, CarbonImmutable::now()),
+            )
+            ->when(
+                $filter->lateness === LatenessFilter::OnTime,
+                fn (Builder $query): Builder => $query
+                    ->where('status', RequestStatus::Selesai->value)
+                    ->whereNotNull('selesai_at')
+                    ->whereColumn('selesai_at', '<=', 'due_at'),
             );
     }
 }

@@ -78,7 +78,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
 
 ## Fase 4: Laporan, Ekspor, Impor
 
-- [ ] **T14. Halaman rekap.**
+- [x] **T14. Halaman rekap.**
   Tabel dengan filter lengkap PRD F6, pencarian, paginasi, dan ringkasan agregat di atas tabel.
   *Selesai bila:* filter dapat dikombinasikan dan hasilnya konsisten dengan dashboard.
   *Dependensi:* T12.

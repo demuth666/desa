@@ -1,0 +1,273 @@
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import { router } from '@inertiajs/react';
+import { RotateCcw, Search } from 'lucide-react';
+import { useEffect, useState, type FormEventHandler } from 'react';
+import {
+    hasReportFilters,
+    type FilterOption,
+    type LatenessFilterValue,
+    type LetterTypeFilterOption,
+    type OfficerFilterOption,
+    type ReportFilters,
+} from './types';
+
+const ALL_OPTION = 'all';
+
+const periods: Array<{ value: ReportFilters['periode']; label: string }> = [
+    { value: 'today', label: 'Hari ini' },
+    { value: 'week', label: '7 hari' },
+    { value: 'month', label: 'Bulan ini' },
+    { value: 'custom', label: 'Rentang' },
+];
+
+interface ReportFiltersProps {
+    filters: ReportFilters;
+    letterTypes: LetterTypeFilterOption[];
+    statuses: FilterOption[];
+    officers: OfficerFilterOption[];
+    latenessOptions: FilterOption<LatenessFilterValue>[];
+}
+
+export function ReportFilterBar({ filters, letterTypes, statuses, officers, latenessOptions }: ReportFiltersProps) {
+    const [draft, setDraft] = useState<ReportFilters>(filters);
+
+    useEffect(() => {
+        setDraft(filters);
+    }, [filters]);
+
+    const isCustom = draft.periode === 'custom';
+    const customRangeMissing = isCustom && (draft.start === '' || draft.end === '');
+    const customRangeReversed = isCustom && draft.start !== '' && draft.end !== '' && draft.start > draft.end;
+    const customRangeInvalid = customRangeMissing || customRangeReversed;
+    const hasFilters = hasReportFilters(filters);
+
+    const letterTypeOptions: FilterOption[] = letterTypes.map((letterType) => ({
+        value: String(letterType.id),
+        label: letterType.is_active ? letterType.nama : `${letterType.nama} (nonaktif)`,
+    }));
+
+    const officerOptions: FilterOption[] = officers.map((officer) => ({
+        value: String(officer.id),
+        label: officer.is_active ? officer.name : `${officer.name} (nonaktif)`,
+    }));
+
+    const applyFilters: FormEventHandler = (event) => {
+        event.preventDefault();
+
+        if (customRangeInvalid) {
+            return;
+        }
+
+        const params: Record<string, string> = { periode: draft.periode };
+
+        if (draft.q.trim() !== '') {
+            params.q = draft.q.trim();
+        }
+
+        if (isCustom) {
+            params.start = draft.start;
+            params.end = draft.end;
+        }
+
+        if (draft.jenis_surat_id !== '') {
+            params.jenis_surat_id = draft.jenis_surat_id;
+        }
+
+        if (draft.status !== '') {
+            params.status = draft.status;
+        }
+
+        if (draft.petugas_id !== '') {
+            params.petugas_id = draft.petugas_id;
+        }
+
+        if (draft.keterlambatan !== '') {
+            params.keterlambatan = draft.keterlambatan;
+        }
+
+        router.get(route('rekap.index'), params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
+
+    const resetFilters = () => {
+        router.get(
+            route('rekap.index'),
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    return (
+        <Card className="p-4 sm:p-5">
+            <form onSubmit={applyFilters} className="space-y-4">
+                <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                    <div className="grid min-w-0 gap-1.5">
+                        <Label>Periode laporan</Label>
+                        <div
+                            className="border-border bg-muted/40 flex w-full items-center gap-1 rounded-full border p-1 sm:w-auto"
+                            role="group"
+                            aria-label="Filter periode laporan"
+                        >
+                            {periods.map((item) => (
+                                <button
+                                    key={item.value}
+                                    type="button"
+                                    aria-pressed={draft.periode === item.value}
+                                    onClick={() => setDraft((current) => ({ ...current, periode: item.value }))}
+                                    className={cn(
+                                        'focus-visible:ring-ring/25 h-11 flex-1 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors duration-150 ease-out focus-visible:ring-[3px] focus-visible:outline-hidden sm:flex-none',
+                                        draft.periode === item.value
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'text-muted-foreground hover:bg-card hover:text-foreground',
+                                    )}
+                                >
+                                    {item.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="grid w-full min-w-0 gap-1.5 xl:max-w-md">
+                        <Label htmlFor="report-q">Cari permohonan</Label>
+                        <div className="relative">
+                            <Search
+                                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                id="report-q"
+                                value={draft.q}
+                                onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
+                                placeholder="Nomor atau nama pemohon"
+                                className="pl-10"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                {isCustom && (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="report-start">Dari tanggal</Label>
+                            <Input
+                                id="report-start"
+                                type="date"
+                                value={draft.start}
+                                onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))}
+                                aria-invalid={customRangeMissing || customRangeReversed}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="report-end">Sampai tanggal</Label>
+                            <Input
+                                id="report-end"
+                                type="date"
+                                value={draft.end}
+                                onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))}
+                                aria-invalid={customRangeMissing || customRangeReversed}
+                            />
+                        </div>
+                        {customRangeInvalid && (
+                            <p className="text-destructive text-xs leading-relaxed sm:col-span-2">
+                                Isi tanggal awal dan akhir, lalu pastikan tanggal akhir tidak sebelum tanggal awal.
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end">
+                    <FilterSelect
+                        id="report-status"
+                        label="Status"
+                        value={draft.status}
+                        placeholder="Semua status"
+                        options={statuses}
+                        onChange={(value) => setDraft((current) => ({ ...current, status: value }))}
+                    />
+
+                    <FilterSelect
+                        id="report-letter-type"
+                        label="Jenis surat"
+                        value={draft.jenis_surat_id}
+                        placeholder="Semua jenis surat"
+                        options={letterTypeOptions}
+                        onChange={(value) => setDraft((current) => ({ ...current, jenis_surat_id: value }))}
+                    />
+
+                    <FilterSelect
+                        id="report-officer"
+                        label="Petugas"
+                        value={draft.petugas_id}
+                        placeholder="Semua petugas"
+                        options={officerOptions}
+                        onChange={(value) => setDraft((current) => ({ ...current, petugas_id: value }))}
+                    />
+
+                    <FilterSelect
+                        id="report-lateness"
+                        label="Keterlambatan"
+                        value={draft.keterlambatan}
+                        placeholder="Semua keterlambatan"
+                        options={latenessOptions}
+                        onChange={(value) => setDraft((current) => ({ ...current, keterlambatan: value }))}
+                    />
+
+                    <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1 xl:justify-end">
+                        <Button type="submit" className="w-full sm:w-auto" disabled={customRangeInvalid}>
+                            <Search className="size-4" aria-hidden="true" />
+                            Terapkan
+                        </Button>
+                        {hasFilters && (
+                            <Button type="button" variant="ghost" onClick={resetFilters} className="w-full sm:w-auto">
+                                <RotateCcw className="size-4" aria-hidden="true" />
+                                Atur ulang
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            </form>
+        </Card>
+    );
+}
+
+interface FilterSelectProps {
+    id: string;
+    label: string;
+    value: string;
+    placeholder: string;
+    options: FilterOption[];
+    onChange: (value: string) => void;
+}
+
+function FilterSelect({ id, label, value, placeholder, options, onChange }: FilterSelectProps) {
+    return (
+        <div className="grid gap-1.5">
+            <Label htmlFor={id}>{label}</Label>
+            <Select value={value || ALL_OPTION} onValueChange={(selected) => onChange(selected === ALL_OPTION ? '' : selected)}>
+                <SelectTrigger id={id}>
+                    <SelectValue placeholder={placeholder} />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={ALL_OPTION}>{placeholder}</SelectItem>
+                    {options.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+    );
+}

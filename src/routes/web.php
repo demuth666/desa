@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\LetterTypeController;
 use App\Http\Controllers\OwnServiceRequestController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -23,9 +24,7 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
         ->whereNumber('serviceRequest')
         ->name('permohonan.show');
 
-    Route::get('rekap', function () {
-        return Inertia::render('rekap/index');
-    })->name('rekap.index');
+    Route::get('rekap', [ReportController::class, 'index'])->name('rekap.index');
 });
 
 Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {

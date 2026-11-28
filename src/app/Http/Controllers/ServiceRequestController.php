@@ -16,6 +16,7 @@ use App\Models\LetterType;
 use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\LikePattern;
 use App\Support\Nik;
 use App\Support\StatusLogEntry;
 use Carbon\CarbonImmutable;
@@ -40,7 +41,7 @@ class ServiceRequestController extends Controller
         $serviceRequests = ServiceRequest::query()
             ->with('letterType:id,nama')
             ->when($search !== '', function (Builder $query) use ($search): void {
-                $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+                $term = LikePattern::contains($search);
 
                 $query->where(function (Builder $query) use ($term): void {
                     $query

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\LatenessFilter;
 use App\Enums\RequestStatus;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
@@ -577,6 +578,140 @@ it('lists late, nearly late, and actionable requests in deadline order', functio
         ->and(array_column($attention, 'nama_pemohon'))->toBe(['Terlambat A', 'Terlambat B', 'Tepat Batas', 'Hampir A'])
         ->and($attention)->toHaveCount(4)
         ->and(array_column($service->attentionRequests($filter, 2), 'nama_pemohon'))->toBe(['Terlambat A', 'Terlambat B']);
+});
+
+it('applies search and lateness filters to indicators and report rows', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-03-20 12:00:00'));
+
+    $letterType = LetterType::factory()->create(['nama' => 'Surat Uji', 'sla_jam' => 24]);
+    $officer = User::factory()->perangkatDesa()->create(['name' => 'Petugas Satu']);
+
+    $onTime = metricsRequest($letterType, [
+        'nomor' => 'SD-20260301-0001',
+        'nama_pemohon' => 'Sari Tepat',
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-03-01 08:00:00',
+        'due_at' => '2026-03-02 08:00:00',
+        'selesai_at' => '2026-03-01 16:00:00',
+        'petugas_id' => $officer->id,
+    ]);
+
+    $lateCompleted = metricsRequest($letterType, [
+        'nomor' => 'SD-20260302-0001',
+        'nama_pemohon' => 'Sari Telat',
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-03-02 08:00:00',
+        'due_at' => '2026-03-03 08:00:00',
+        'selesai_at' => '2026-03-03 12:00:00',
+        'petugas_id' => $officer->id,
+    ]);
+
+    metricsRequest($letterType, [
+        'nomor' => 'SD-20260310-0001',
+        'nama_pemohon' => 'Budi Telat',
+        'status' => RequestStatus::Diterima,
+        'diterima_at' => '2026-03-10 08:00:00',
+        'due_at' => '2026-03-11 08:00:00',
+    ]);
+
+    metricsRequest($letterType, [
+        'nomor' => 'SD-20260319-0001',
+        'nama_pemohon' => 'Sari Aktif',
+        'status' => RequestStatus::Diterima,
+        'diterima_at' => '2026-03-19 08:00:00',
+        'due_at' => '2026-03-20 20:00:00',
+    ]);
+
+    metricsRequest($letterType, [
+        'nomor' => 'SD-20260305-0001',
+        'nama_pemohon' => 'Sari Ditolak',
+        'status' => RequestStatus::Ditolak,
+        'diterima_at' => '2026-03-05 08:00:00',
+        'due_at' => '2026-03-06 08:00:00',
+    ]);
+
+    metricsRequest($letterType, [
+        'nomor' => 'SD-20260306-0001',
+        'nama_pemohon' => 'Budi Batal',
+        'status' => RequestStatus::Dibatalkan,
+        'diterima_at' => '2026-03-06 08:00:00',
+        'due_at' => '2026-03-07 08:00:00',
+    ]);
+
+    $service = app(MetricsService::class);
+    $period = [CarbonImmutable::parse('2026-03-01'), CarbonImmutable::parse('2026-03-31')];
+
+    $searched = $service->summary(new MetricsFilter(...$period, search: 'sari'));
+
+    expect($searched)->toMatchArray([
+        'total' => 4,
+        'completed' => 2,
+        'late' => 1,
+    ]);
+
+    $late = $service->summary(new MetricsFilter(...$period, lateness: LatenessFilter::Late));
+    $onTimeSummary = $service->summary(new MetricsFilter(...$period, lateness: LatenessFilter::OnTime));
+
+    expect($late)->toMatchArray([
+        'total' => 2,
+        'completed' => 1,
+        'late' => 2,
+        'on_time' => 0,
+        'on_time_rate' => 0.0,
+    ])->and($onTimeSummary)->toMatchArray([
+        'total' => 1,
+        'completed' => 1,
+        'late' => 0,
+        'on_time' => 1,
+        'on_time_rate' => 100.0,
+    ]);
+
+    $combined = $service->summary(new MetricsFilter(
+        ...$period,
+        search: 'sari',
+        lateness: LatenessFilter::Late,
+    ));
+
+    expect($combined['total'])->toBe(1)
+        ->and($combined['completed'])->toBe(1);
+
+    $rows = $service->reportRows(new MetricsFilter(...$period, search: 'sari'));
+
+    expect($rows->total())->toBe(4)
+        ->and($rows->perPage())->toBe(20)
+        ->and($rows->first())->toMatchArray([
+            'nomor' => 'SD-20260319-0001',
+            'lateness' => 'within_sla',
+            'duration_hours' => null,
+        ]);
+
+    $lateRow = $service->reportRows(new MetricsFilter(
+        ...$period,
+        search: 'Sari Telat',
+        lateness: LatenessFilter::Late,
+    ))->first();
+
+    expect($lateRow)->toMatchArray([
+        'id' => $lateCompleted->id,
+        'nomor' => 'SD-20260302-0001',
+        'nama_pemohon' => 'Sari Telat',
+        'jenis_surat' => 'Surat Uji',
+        'petugas' => 'Petugas Satu',
+        'status' => RequestStatus::Selesai->value,
+        'status_label' => 'Selesai',
+        'duration_hours' => 28.0,
+        'lateness' => 'late',
+    ]);
+
+    $onTimeRow = $service->reportRows(new MetricsFilter(
+        ...$period,
+        search: $onTime->nomor,
+    ))->first();
+
+    expect($onTimeRow['duration_hours'])->toBe(8.0)
+        ->and($onTimeRow['lateness'])->toBe('on_time');
+
+    expect($service->reportRows(new MetricsFilter(...$period, search: '%'))->total())->toBe(0);
 });
 
 it('groups trends by day, Monday-based week, and calendar month', function (): void {
