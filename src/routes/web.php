@@ -7,6 +7,7 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LetterTypeController;
 use App\Http\Controllers\OwnServiceRequestController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SatisfactionSurveyController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,9 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::patch('permohonan-saya/{serviceRequest}/batalkan', [OwnServiceRequestController::class, 'cancel'])
         ->whereNumber('serviceRequest')
         ->name('permohonan-saya.cancel');
+    Route::post('permohonan-saya/{serviceRequest}/survei', [SatisfactionSurveyController::class, 'store'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan-saya.survey.store');
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {

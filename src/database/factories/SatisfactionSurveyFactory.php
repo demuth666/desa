@@ -51,13 +51,6 @@ class SatisfactionSurveyFactory extends Factory
             if ($survey->user_id === null) {
                 throw new LogicException('Surveys require a request linked to a resident.');
             }
-
-            if ($survey->skor_rata === null) {
-                $survey->skor_rata = round(
-                    ($survey->rating_kecepatan + $survey->rating_keramahan + $survey->rating_kejelasan) / 3,
-                    2,
-                );
-            }
         });
     }
 }

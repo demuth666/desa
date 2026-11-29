@@ -96,4 +96,18 @@ class ServiceRequest extends Model
     {
         return $this->hasOne(SatisfactionSurvey::class, 'permohonan_id');
     }
+
+    /**
+     * A completed request can be surveyed once by the resident who owns it.
+     */
+    public function isSurveyableBy(User $user): bool
+    {
+        if ($this->status !== RequestStatus::Selesai || $this->user_id !== $user->getKey()) {
+            return false;
+        }
+
+        return $this->relationLoaded('satisfactionSurvey')
+            ? $this->satisfactionSurvey === null
+            : $this->satisfactionSurvey()->doesntExist();
+    }
 }

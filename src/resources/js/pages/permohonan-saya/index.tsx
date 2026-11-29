@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, CircleAlert, CircleCheck, Plus } from 'lucide-react';
+import { SurveyInvitation } from './survey-invitation';
 import { type OwnRequestSummary, type Paginated, type TimelinePreviewEntry } from './types';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Permohonan saya', href: '/permohonan-saya' }];
@@ -134,6 +135,8 @@ function RequestCard({ request }: { request: OwnRequestSummary }) {
                 </div>
 
                 <TimelinePreview entries={request.timeline} />
+
+                {request.can_fill_survey && <SurveyInvitation detailHref={route('permohonan-saya.show', request.id)} />}
 
                 <div className="border-border flex justify-end border-t pt-3">
                     <Button asChild variant="ghost" size="sm" className="h-11 w-full justify-center sm:h-9 sm:w-auto">

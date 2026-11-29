@@ -17,6 +17,19 @@ class SatisfactionSurvey extends Model
     protected $table = 'survei_kepuasan';
 
     /**
+     * Keep the stored average consistent for every write path.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (SatisfactionSurvey $survey): void {
+            $survey->skor_rata = round(
+                ($survey->rating_kecepatan + $survey->rating_keramahan + $survey->rating_kejelasan) / 3,
+                2,
+            );
+        });
+    }
+
+    /**
      * @var list<string>
      */
     protected $fillable = [

@@ -12,6 +12,9 @@ import { Head, usePage } from '@inertiajs/react';
 import { CircleAlert, CircleCheck, Info, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { CancelRequestDialog } from './cancel-request-dialog';
+import { SurveyFormDialog } from './survey-form-dialog';
+import { SurveyInvitation } from './survey-invitation';
+import { SurveySummary } from './survey-summary';
 import { type OwnRequestDetail } from './types';
 
 interface PermohonanSayaShowProps {
@@ -21,6 +24,7 @@ interface PermohonanSayaShowProps {
 export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps) {
     const { flash } = usePage<SharedData>().props;
     const [cancelOpen, setCancelOpen] = useState(false);
+    const [surveyOpen, setSurveyOpen] = useState(false);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Permohonan saya', href: '/permohonan-saya' },
@@ -66,6 +70,8 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                         ) : undefined
                     }
                 />
+
+                {request.can_fill_survey && <SurveyInvitation onStart={() => setSurveyOpen(true)} />}
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
                     <div className="flex min-w-0 flex-col gap-6">
@@ -120,6 +126,8 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                             </CardContent>
                         </Card>
 
+                        {request.survey && <SurveySummary survey={request.survey} />}
+
                         {request.can_cancel && (
                             <div className="border-border bg-muted/40 rounded-lg border p-5">
                                 <p className="text-sm font-medium">Permohonan masih bisa dibatalkan</p>
@@ -144,6 +152,7 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
             </div>
 
             {cancelOpen && <CancelRequestDialog request={request} onClose={() => setCancelOpen(false)} />}
+            {surveyOpen && <SurveyFormDialog request={request} onClose={() => setSurveyOpen(false)} />}
         </AppLayout>
     );
 }

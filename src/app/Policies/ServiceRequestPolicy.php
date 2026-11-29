@@ -94,13 +94,23 @@ class ServiceRequestPolicy
     }
 
     /**
+     * A resident may submit a survey for their completed request. The
+     * once-only rule is enforced by the action and the unique index so a
+     * repeat submission can return a readable message instead of a 403.
+     */
+    public function submitSurvey(User $user, ServiceRequest $serviceRequest): bool
+    {
+        return $user->hasAnyRole(UserRole::Warga)
+            && $serviceRequest->user_id === $user->id
+            && $serviceRequest->status === RequestStatus::Selesai;
+    }
+
+    /**
      * Only the owning resident may rate a completed request, and only once.
      */
     public function fillSurvey(User $user, ServiceRequest $serviceRequest): bool
     {
         return $user->hasAnyRole(UserRole::Warga)
-            && $serviceRequest->user_id === $user->id
-            && $serviceRequest->status === RequestStatus::Selesai
-            && $serviceRequest->satisfactionSurvey()->doesntExist();
+            && $serviceRequest->isSurveyableBy($user);
     }
 }

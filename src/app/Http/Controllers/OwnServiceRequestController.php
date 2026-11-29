@@ -41,6 +41,7 @@ class OwnServiceRequestController extends Controller
             ->whereBelongsTo($user)
             ->with([
                 'letterType:id,nama',
+                'satisfactionSurvey',
                 'statusLogs' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
             ])
             ->orderByDesc('diterima_at')
@@ -55,6 +56,7 @@ class OwnServiceRequestController extends Controller
                 'keterangan' => $serviceRequest->keterangan,
                 'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
                 'due_at' => $serviceRequest->due_at->toIso8601String(),
+                'can_fill_survey' => Gate::allows('fillSurvey', $serviceRequest),
                 'timeline' => $serviceRequest->statusLogs
                     ->map(fn (RequestStatusLog $log): array => [
                         'status' => $log->status_ke->value,
@@ -137,11 +139,14 @@ class OwnServiceRequestController extends Controller
         $serviceRequest->load([
             'letterType:id,nama',
             'officer:id,name',
+            'satisfactionSurvey',
             'statusLogs' => fn ($query) => $query
                 ->with('changedBy:id,name')
                 ->orderBy('created_at')
                 ->orderBy('id'),
         ]);
+
+        $survey = $serviceRequest->satisfactionSurvey;
 
         return Inertia::render('permohonan-saya/show', [
             'request' => [
@@ -164,6 +169,15 @@ class OwnServiceRequestController extends Controller
                 ],
                 'petugas' => $serviceRequest->officer?->name,
                 'can_cancel' => Gate::allows('cancel', $serviceRequest),
+                'can_fill_survey' => Gate::allows('fillSurvey', $serviceRequest),
+                'survey' => $survey === null ? null : [
+                    'rating_kecepatan' => $survey->rating_kecepatan,
+                    'rating_keramahan' => $survey->rating_keramahan,
+                    'rating_kejelasan' => $survey->rating_kejelasan,
+                    'skor_rata' => (float) $survey->skor_rata,
+                    'komentar' => $survey->komentar,
+                    'created_at' => $survey->created_at?->toIso8601String(),
+                ],
                 'timeline' => $serviceRequest->statusLogs
                     ->map(fn (RequestStatusLog $log): array => StatusLogEntry::from($log))
                     ->all(),

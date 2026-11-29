@@ -95,7 +95,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
 
 ## Fase 5: Survei Kepuasan
 
-- [ ] **T17. Form survei warga.**
+- [x] **T17. Form survei warga.**
   Ajakan muncul di permohonan selesai milik warga, tiga rating dan komentar, hanya sekali per permohonan. Komponen rating dan kartu ajakan mengikuti `DESIGN.md` bagian 5 dan 6.
   *Selesai bila:* pengisian kedua kali dan pengisian oleh bukan pemilik ditolak.
   *Dependensi:* T10.

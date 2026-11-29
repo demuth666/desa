@@ -17,6 +17,7 @@ export interface OwnRequestSummary {
     keterangan: string | null;
     diterima_at: string;
     due_at: string;
+    can_fill_survey: boolean;
     timeline: TimelinePreviewEntry[];
 }
 
@@ -43,6 +44,15 @@ export interface ApplicantProfile {
     no_hp: string | null;
 }
 
+export interface SurveySummary {
+    rating_kecepatan: number;
+    rating_keramahan: number;
+    rating_kejelasan: number;
+    skor_rata: number;
+    komentar: string | null;
+    created_at: string | null;
+}
+
 export interface OwnRequestDetail {
     id: number;
     nomor: string;
@@ -63,5 +73,7 @@ export interface OwnRequestDetail {
     };
     petugas: string | null;
     can_cancel: boolean;
+    can_fill_survey: boolean;
+    survey: SurveySummary | null;
     timeline: TimelineEntry[];
 }
