@@ -100,7 +100,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* pengisian kedua kali dan pengisian oleh bukan pemilik ditolak.
   *Dependensi:* T10.
 
-- [ ] **T18. Integrasi survei ke dashboard dan rekap.**
+- [x] **T18. Integrasi survei ke dashboard dan rekap.**
   Tambahkan skor rata-rata, komentar terbaru, dan kolom skor di rekap dan ekspor.
   *Selesai bila:* skor di dashboard sama dengan rata-rata data survei.
   *Dependensi:* T17, T13, T15.

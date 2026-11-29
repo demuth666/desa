@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\RequestStatus;
 use App\Models\LetterType;
+use App\Models\SatisfactionSurvey;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -160,6 +161,7 @@ it('writes readable headers, values, and column widths', function (): void {
 
     $admin = User::factory()->admin()->create();
     $officer = User::factory()->perangkatDesa()->create(['name' => 'Petugas Satu']);
+    $resident = User::factory()->warga()->create();
     $letterType = LetterType::factory()->create(['nama' => 'Surat Keterangan Domisili']);
 
     $request = exportRequest($letterType, [
@@ -172,6 +174,15 @@ it('writes readable headers, values, and column widths', function (): void {
         'petugas_id' => $officer->id,
     ]);
 
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $request->id,
+        'user_id' => $resident->id,
+        'rating_kecepatan' => 5,
+        'rating_keramahan' => 4,
+        'rating_kejelasan' => 4,
+        'komentar' => 'Pelayanan cepat dan ramah.',
+    ]);
+
     $workbook = exportedWorkbook($this->actingAs($admin)->get(route('rekap.export', [
         'periode' => 'custom',
         'start' => '2026-03-01',
@@ -179,6 +190,7 @@ it('writes readable headers, values, and column widths', function (): void {
     ])));
 
     $data = $workbook->getSheetByName('Data permohonan');
+    $summary = $workbook->getSheetByName('Ringkasan');
 
     expect($data->getCell('A1')->getValue())->toBe('Nomor')
         ->and($data->getCell('B1')->getValue())->toBe('Tanggal diterima')
@@ -190,6 +202,7 @@ it('writes readable headers, values, and column widths', function (): void {
         ->and($data->getCell('H1')->getValue())->toBe('Durasi (jam)')
         ->and($data->getCell('I1')->getValue())->toBe('Batas waktu')
         ->and($data->getCell('J1')->getValue())->toBe('Keterlambatan')
+        ->and($data->getCell('K1')->getValue())->toBe('Skor kepuasan')
         ->and($data->getCell('A2')->getValue())->toBe($request->nomor)
         ->and($data->getCell('C2')->getValue())->toBe('Sari Wulandari')
         ->and($data->getCell('D2')->getValue())->toBe('Surat Keterangan Domisili')
@@ -197,12 +210,16 @@ it('writes readable headers, values, and column widths', function (): void {
         ->and($data->getCell('F2')->getValue())->toBe('Selesai')
         ->and((float) $data->getCell('H2')->getValue())->toBe(28.0)
         ->and($data->getCell('J2')->getValue())->toBe('Terlambat')
+        ->and((float) $data->getCell('K2')->getValue())->toBe(4.33)
         ->and(ExcelDate::excelToDateTimeObject($data->getCell('B2')->getValue())->format('Y-m-d H:i'))->toBe('2026-03-02 08:00')
         ->and(ExcelDate::excelToDateTimeObject($data->getCell('G2')->getValue())->format('Y-m-d H:i'))->toBe('2026-03-03 12:00')
         ->and(ExcelDate::excelToDateTimeObject($data->getCell('I2')->getValue())->format('Y-m-d H:i'))->toBe('2026-03-03 08:00')
         ->and($data->getColumnDimension('A')->getWidth())->toBe(22.0)
         ->and($data->getColumnDimension('C')->getWidth())->toBe(26.0)
-        ->and($data->getFreezePane())->toBe('A2');
+        ->and($data->getColumnDimension('K')->getWidth())->toBe(15.0)
+        ->and($data->getFreezePane())->toBe('A2')
+        ->and(summaryValue($summary, 'Survei terisi'))->toBe(1)
+        ->and((float) summaryValue($summary, 'Rata-rata skor kepuasan'))->toBe(4.33);
 });
 
 it('exports an empty result with headers and zero aggregates', function (): void {
@@ -220,12 +237,15 @@ it('exports an empty result with headers and zero aggregates', function (): void
     $summary = $workbook->getSheetByName('Ringkasan');
 
     expect($data->getHighestDataRow())->toBe(1)
+        ->and($data->getCell('K1')->getValue())->toBe('Skor kepuasan')
         ->and(summaryValue($summary, 'Total permohonan'))->toBe(0)
         ->and(summaryValue($summary, 'Tingkat penyelesaian (%)'))->toBe('—')
         ->and(summaryValue($summary, 'Tingkat ketepatan waktu (%)'))->toBe('—')
         ->and(summaryValue($summary, 'Rata-rata durasi (jam)'))->toBe('—')
         ->and(summaryValue($summary, 'Median durasi (jam)'))->toBe('—')
-        ->and(summaryValue($summary, 'Durasi terlama (jam)'))->toBe('—');
+        ->and(summaryValue($summary, 'Durasi terlama (jam)'))->toBe('—')
+        ->and(summaryValue($summary, 'Survei terisi'))->toBe(0)
+        ->and(summaryValue($summary, 'Rata-rata skor kepuasan'))->toBe('—');
 });
 
 it('applies search and lateness filters to the export', function (): void {

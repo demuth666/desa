@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Enums\RequestStatus;
 use App\Models\LetterType;
+use App\Models\SatisfactionSurvey;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\MetricsFilter;
@@ -38,10 +39,11 @@ class DashboardTest extends TestCase
 
         $admin = User::factory()->admin()->create();
         $officer = User::factory()->perangkatDesa()->create(['name' => 'Petugas Satu']);
+        $resident = User::factory()->warga()->create();
         $letterType = LetterType::factory()->create(['nama' => 'Surat Domisili', 'sla_jam' => 24]);
         LetterType::factory()->create(['nama' => 'Surat Usaha', 'sla_jam' => 48]);
 
-        $this->createDashboardRequest($letterType, [
+        $completedOnTime = $this->createDashboardRequest($letterType, [
             'status' => RequestStatus::Selesai,
             'diterima_at' => '2026-03-02 08:00:00',
             'due_at' => '2026-03-03 08:00:00',
@@ -49,7 +51,7 @@ class DashboardTest extends TestCase
             'petugas_id' => $officer->id,
         ]);
 
-        $this->createDashboardRequest($letterType, [
+        $completedLate = $this->createDashboardRequest($letterType, [
             'status' => RequestStatus::Selesai,
             'diterima_at' => '2026-03-05 08:00:00',
             'due_at' => '2026-03-06 08:00:00',
@@ -77,6 +79,28 @@ class DashboardTest extends TestCase
             'due_at' => '2026-03-09 08:00:00',
         ]);
 
+        SatisfactionSurvey::factory()->create([
+            'permohonan_id' => $completedOnTime->id,
+            'user_id' => $resident->id,
+            'rating_kecepatan' => 5,
+            'rating_keramahan' => 4,
+            'rating_kejelasan' => 4,
+            'komentar' => 'Pelayanan cepat dan ramah.',
+            'created_at' => '2026-03-18 09:00:00',
+            'updated_at' => '2026-03-18 09:00:00',
+        ]);
+
+        SatisfactionSurvey::factory()->create([
+            'permohonan_id' => $completedLate->id,
+            'user_id' => $resident->id,
+            'rating_kecepatan' => 4,
+            'rating_keramahan' => 4,
+            'rating_kejelasan' => 3,
+            'komentar' => null,
+            'created_at' => '2026-03-19 10:00:00',
+            'updated_at' => '2026-03-19 10:00:00',
+        ]);
+
         $filter = new MetricsFilter(
             start: CarbonImmutable::parse('2026-03-01'),
             end: CarbonImmutable::parse('2026-03-20'),
@@ -94,6 +118,7 @@ class DashboardTest extends TestCase
             ->values()
             ->all();
         $trends = $service->trends($filter);
+        $surveyComments = $service->latestSurveyComments($filter);
 
         $this->actingAs($admin)
             ->get('/dashboard?period=custom&start=2026-03-01&end=2026-03-20')
@@ -109,13 +134,17 @@ class DashboardTest extends TestCase
                 ->where('officers', fn (Collection $value): bool => $value->all() == $officers)
                 ->where('attention', fn (Collection $value): bool => $value->all() == $attention)
                 ->where('trends', fn (Collection $value): bool => $value->all() == $trends)
+                ->where('surveyComments', fn (Collection $value): bool => $value->all() == $surveyComments)
             );
 
         $this->assertSame(5, $summary['total']);
         $this->assertSame(2, $summary['late']);
         $this->assertSame(1, $summary['near_late']);
         $this->assertSame(28.0, $summary['avg_duration_hours']);
+        $this->assertSame(2, $summary['survey_count']);
+        $this->assertSame(4.0, $summary['avg_survey_score']);
         $this->assertCount(3, $attention);
+        $this->assertCount(1, $surveyComments);
         $this->assertContains(RequestStatus::Selesai->value, array_column($attention, 'status'));
     }
 
@@ -241,6 +270,61 @@ class DashboardTest extends TestCase
                 ->where('dateLimits.end', '2026-03-20')
                 ->where('summary.total', 0)
             );
+    }
+
+    public function test_the_dashboard_satisfaction_score_matches_the_survey_rows(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-03-20 12:00:00'));
+
+        $admin = User::factory()->admin()->create();
+        $resident = User::factory()->warga()->create();
+        $letterType = LetterType::factory()->create(['sla_jam' => 24]);
+
+        $requestOne = $this->createDashboardRequest($letterType, [
+            'status' => RequestStatus::Selesai,
+            'diterima_at' => '2026-03-02 08:00:00',
+            'due_at' => '2026-03-03 08:00:00',
+            'selesai_at' => '2026-03-02 16:00:00',
+        ]);
+        $requestTwo = $this->createDashboardRequest($letterType, [
+            'status' => RequestStatus::Selesai,
+            'diterima_at' => '2026-03-05 08:00:00',
+            'due_at' => '2026-03-06 08:00:00',
+            'selesai_at' => '2026-03-05 12:00:00',
+        ]);
+
+        SatisfactionSurvey::factory()->create([
+            'permohonan_id' => $requestOne->id,
+            'user_id' => $resident->id,
+            'rating_kecepatan' => 5,
+            'rating_keramahan' => 4,
+            'rating_kejelasan' => 4,
+            'komentar' => 'Pelayanan cepat dan ramah.',
+            'created_at' => '2026-03-18 09:00:00',
+            'updated_at' => '2026-03-18 09:00:00',
+        ]);
+        SatisfactionSurvey::factory()->create([
+            'permohonan_id' => $requestTwo->id,
+            'user_id' => $resident->id,
+            'rating_kecepatan' => 2,
+            'rating_keramahan' => 3,
+            'rating_kejelasan' => 2,
+            'komentar' => null,
+            'created_at' => '2026-03-19 10:00:00',
+            'updated_at' => '2026-03-19 10:00:00',
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get('/dashboard?period=custom&start=2026-03-01&end=2026-03-20')
+            ->assertOk();
+
+        $props = $response->viewData('page')['props'];
+        $expectedAverage = round((float) SatisfactionSurvey::query()->avg('skor_rata'), 2);
+
+        $this->assertSame($expectedAverage, $props['summary']['avg_survey_score']);
+        $this->assertSame(2, $props['summary']['survey_count']);
+        $this->assertCount(1, $props['surveyComments']);
+        $this->assertSame('Pelayanan cepat dan ramah.', $props['surveyComments'][0]['komentar']);
     }
 
     /**

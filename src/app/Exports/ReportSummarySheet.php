@@ -38,7 +38,9 @@ final class ReportSummarySheet implements FromArray, WithColumnWidths, WithEvent
      *     duration_count: int,
      *     avg_duration_hours: float,
      *     median_duration_hours: float,
-     *     max_duration_hours: float
+     *     max_duration_hours: float,
+     *     survey_count: int,
+     *     avg_survey_score: float
      * }  $summary
      */
     public function __construct(
@@ -59,6 +61,7 @@ final class ReportSummarySheet implements FromArray, WithColumnWidths, WithEvent
         $summary = $this->summary;
         $hasDurations = $summary['duration_count'] > 0;
         $hasCompleted = $summary['completed'] > 0;
+        $hasSurveys = $summary['survey_count'] > 0;
 
         return [
             ['Ringkasan rekap pelayanan', ''],
@@ -81,6 +84,8 @@ final class ReportSummarySheet implements FromArray, WithColumnWidths, WithEvent
             ['Rata-rata durasi (jam)', $hasDurations ? $summary['avg_duration_hours'] : '—'],
             ['Median durasi (jam)', $hasDurations ? $summary['median_duration_hours'] : '—'],
             ['Durasi terlama (jam)', $hasDurations ? $summary['max_duration_hours'] : '—'],
+            ['Survei terisi', $summary['survey_count']],
+            ['Rata-rata skor kepuasan', $hasSurveys ? round($summary['avg_survey_score'], 2) : '—'],
         ];
     }
 

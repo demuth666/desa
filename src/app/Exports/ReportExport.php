@@ -27,7 +27,8 @@ final class ReportExport implements Export, WithMultipleSheets
      *     selesai_at: string|null,
      *     due_at: string|null,
      *     duration_hours: float|null,
-     *     lateness: string
+     *     lateness: string,
+     *     skor_kepuasan: float|null
      * }>  $rows
      * @param  array{
      *     total: int,
@@ -45,7 +46,9 @@ final class ReportExport implements Export, WithMultipleSheets
      *     duration_count: int,
      *     avg_duration_hours: float,
      *     median_duration_hours: float,
-     *     max_duration_hours: float
+     *     max_duration_hours: float,
+     *     survey_count: int,
+     *     avg_survey_score: float
      * }  $summary
      */
     public function __construct(

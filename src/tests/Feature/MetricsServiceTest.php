@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\LatenessFilter;
 use App\Enums\RequestStatus;
 use App\Models\LetterType;
+use App\Models\SatisfactionSurvey;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\MetricsFilter;
@@ -711,6 +712,165 @@ it('applies search and lateness filters to indicators and report rows', function
         ->and($onTimeRow['lateness'])->toBe('on_time');
 
     expect($service->reportRows(new MetricsFilter(...$period, search: '%'))->total())->toBe(0);
+});
+
+it('summarizes survey scores and lists the newest comments for the filtered requests', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-03-20 12:00:00'));
+
+    $letterType = LetterType::factory()->create(['nama' => 'Surat Uji', 'sla_jam' => 24]);
+    $resident = User::factory()->warga()->create();
+
+    $commented = metricsRequest($letterType, [
+        'nomor' => 'SD-20260302-0001',
+        'nama_pemohon' => 'Sari Wulandari',
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-03-02 08:00:00',
+        'due_at' => '2026-03-03 08:00:00',
+        'selesai_at' => '2026-03-02 16:00:00',
+        'user_id' => $resident->id,
+    ]);
+
+    $recentComment = metricsRequest($letterType, [
+        'nomor' => 'SD-20260305-0001',
+        'nama_pemohon' => 'Budi Santoso',
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-03-05 08:00:00',
+        'due_at' => '2026-03-06 08:00:00',
+        'selesai_at' => '2026-03-05 12:00:00',
+        'user_id' => $resident->id,
+    ]);
+
+    $silent = metricsRequest($letterType, [
+        'nomor' => 'SD-20260307-0001',
+        'nama_pemohon' => 'Rina Marlina',
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-03-07 08:00:00',
+        'due_at' => '2026-03-08 08:00:00',
+        'selesai_at' => '2026-03-07 10:00:00',
+        'user_id' => $resident->id,
+    ]);
+
+    $outsidePeriod = metricsRequest($letterType, [
+        'nomor' => 'SD-20260220-0001',
+        'nama_pemohon' => 'Di Luar Periode',
+        'status' => RequestStatus::Selesai,
+        'diterima_at' => '2026-02-20 08:00:00',
+        'due_at' => '2026-02-21 08:00:00',
+        'selesai_at' => '2026-02-20 12:00:00',
+        'user_id' => $resident->id,
+    ]);
+
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $commented->id,
+        'user_id' => $resident->id,
+        'rating_kecepatan' => 5,
+        'rating_keramahan' => 4,
+        'rating_kejelasan' => 4,
+        'komentar' => 'Pelayanan cepat dan ramah.',
+        'created_at' => '2026-03-18 09:00:00',
+        'updated_at' => '2026-03-18 09:00:00',
+    ]);
+
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $recentComment->id,
+        'user_id' => $resident->id,
+        'rating_kecepatan' => 4,
+        'rating_keramahan' => 4,
+        'rating_kejelasan' => 4,
+        'komentar' => 'Informasi jelas.',
+        'created_at' => '2026-03-19 10:00:00',
+        'updated_at' => '2026-03-19 10:00:00',
+    ]);
+
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $silent->id,
+        'user_id' => $resident->id,
+        'rating_kecepatan' => 5,
+        'rating_keramahan' => 5,
+        'rating_kejelasan' => 5,
+        'komentar' => null,
+        'created_at' => '2026-03-20 08:00:00',
+        'updated_at' => '2026-03-20 08:00:00',
+    ]);
+
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $outsidePeriod->id,
+        'user_id' => $resident->id,
+        'rating_kecepatan' => 1,
+        'rating_keramahan' => 1,
+        'rating_kejelasan' => 1,
+        'komentar' => 'Di luar periode.',
+        'created_at' => '2026-03-20 09:00:00',
+        'updated_at' => '2026-03-20 09:00:00',
+    ]);
+
+    $service = app(MetricsService::class);
+    $filter = new MetricsFilter(
+        start: CarbonImmutable::parse('2026-03-01'),
+        end: CarbonImmutable::parse('2026-03-31'),
+    );
+
+    $summary = $service->summary($filter);
+
+    expect($summary)->toMatchArray([
+        'survey_count' => 3,
+        'avg_survey_score' => 4.44,
+    ]);
+
+    $comments = $service->latestSurveyComments($filter);
+
+    expect($comments)->toHaveCount(2)
+        ->and(array_column($comments, 'komentar'))->toBe(['Informasi jelas.', 'Pelayanan cepat dan ramah.'])
+        ->and($comments[0])->toMatchArray([
+            'nomor' => 'SD-20260305-0001',
+            'nama_pemohon' => 'Budi Santoso',
+            'jenis_surat' => 'Surat Uji',
+            'skor_rata' => 4.0,
+            'created_at' => '2026-03-19T10:00:00+07:00',
+        ])
+        ->and($comments[1]['skor_rata'])->toBe(4.33);
+
+    $rows = collect($service->reportRows($filter)->items())->keyBy('nomor');
+
+    expect($rows['SD-20260302-0001']['skor_kepuasan'])->toBe(4.33)
+        ->and($rows['SD-20260305-0001']['skor_kepuasan'])->toBe(4.0)
+        ->and($rows['SD-20260307-0001']['skor_kepuasan'])->toBe(5.0);
+
+    $outsideRows = collect($service->reportRows(new MetricsFilter(
+        start: CarbonImmutable::parse('2026-02-01'),
+        end: CarbonImmutable::parse('2026-02-28'),
+    ))->items())->keyBy('nomor');
+
+    expect($outsideRows['SD-20260220-0001']['skor_kepuasan'])->toBe(1.0);
+});
+
+it('ignores surveys when the request filters match no requests', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-03-20 12:00:00'));
+
+    $letterType = LetterType::factory()->create(['sla_jam' => 24]);
+    $resident = User::factory()->warga()->create();
+    $request = metricsRequest($letterType, [
+        'status' => RequestStatus::Selesai,
+        'selesai_at' => '2026-03-02 16:00:00',
+        'user_id' => $resident->id,
+    ]);
+
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $request->id,
+        'user_id' => $resident->id,
+    ]);
+
+    $service = app(MetricsService::class);
+    $filter = new MetricsFilter(
+        start: CarbonImmutable::parse('2026-03-01'),
+        end: CarbonImmutable::parse('2026-03-31'),
+        status: RequestStatus::Ditolak,
+    );
+
+    expect($service->summary($filter))->toMatchArray([
+        'survey_count' => 0,
+        'avg_survey_score' => 0.0,
+    ])->and($service->latestSurveyComments($filter))->toBe([]);
 });
 
 it('groups trends by day, Monday-based week, and calendar month', function (): void {

@@ -32,6 +32,8 @@ export interface DashboardSummary {
     avg_duration_hours: number;
     median_duration_hours: number;
     max_duration_hours: number;
+    survey_count: number;
+    avg_survey_score: number;
 }
 
 export interface DashboardTrendPoint {
@@ -85,4 +87,14 @@ export interface DashboardAttentionItem {
     late: boolean;
     near_late: boolean;
     hours_remaining: number;
+}
+
+export interface DashboardSurveyComment {
+    id: number;
+    komentar: string;
+    skor_rata: number;
+    created_at: string | null;
+    nomor: string;
+    nama_pemohon: string;
+    jenis_surat: string;
 }

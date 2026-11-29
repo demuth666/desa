@@ -50,6 +50,7 @@ class DashboardController extends Controller
             'officers' => $metrics->byOfficer($filter),
             'attention' => $attention,
             'trends' => $metrics->trends($filter),
+            'surveyComments' => $metrics->latestSurveyComments($filter),
         ]);
     }
 }

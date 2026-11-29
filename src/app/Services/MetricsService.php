@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\LatenessFilter;
 use App\Enums\RequestStatus;
 use App\Models\LetterType;
+use App\Models\SatisfactionSurvey;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\LikePattern;
@@ -47,7 +48,9 @@ final class MetricsService
      *     duration_count: int,
      *     avg_duration_hours: float,
      *     median_duration_hours: float,
-     *     max_duration_hours: float
+     *     max_duration_hours: float,
+     *     survey_count: int,
+     *     avg_survey_score: float
      * }
      */
     public function summary(MetricsFilter $filter): array
@@ -67,6 +70,7 @@ final class MetricsService
         $nearLate = $this->nearLateCount($filter, $now);
         $onTime = max(0, $completed - $late['completed']);
         [$average, $median, $maximum, $durationCount] = $this->durationStats($filter);
+        [$surveyCount, $surveyAverage] = $this->surveyStats($filter);
 
         $completionDenominator = $total - $cancelled;
         $completionRate = $completionDenominator > 0
@@ -93,6 +97,8 @@ final class MetricsService
             'avg_duration_hours' => $average,
             'median_duration_hours' => $median,
             'max_duration_hours' => $maximum,
+            'survey_count' => $surveyCount,
+            'avg_survey_score' => $surveyAverage,
         ];
     }
 
@@ -545,6 +551,69 @@ final class MetricsService
     }
 
     /**
+     * Survey count and average score for the requests matching the filter.
+     *
+     * @return array{0: int, 1: float}
+     */
+    private function surveyStats(MetricsFilter $filter): array
+    {
+        $row = $this->surveyQuery($filter)
+            ->selectRaw('COUNT(*) as aggregate')
+            ->selectRaw('AVG(skor_rata) as average')
+            ->toBase()
+            ->first();
+
+        $count = (int) ($row->aggregate ?? 0);
+        $average = $count > 0 ? round((float) $row->average, 2) : 0.0;
+
+        return [$count, $average];
+    }
+
+    /**
+     * Latest written comments from surveys on the requests matching the filter.
+     *
+     * @return list<array{
+     *     id: int,
+     *     komentar: string,
+     *     skor_rata: float,
+     *     created_at: string|null,
+     *     nomor: string,
+     *     nama_pemohon: string,
+     *     jenis_surat: string
+     * }>
+     */
+    public function latestSurveyComments(MetricsFilter $filter, int $limit = 5): array
+    {
+        return $this->surveyQuery($filter)
+            ->whereNotNull('komentar')
+            ->where('komentar', '!=', '')
+            ->with(['serviceRequest:id,nomor,nama_pemohon,jenis_surat_id', 'serviceRequest.letterType:id,nama'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (SatisfactionSurvey $survey): array => [
+                'id' => $survey->getKey(),
+                'komentar' => (string) $survey->komentar,
+                'skor_rata' => round((float) $survey->skor_rata, 2),
+                'created_at' => $survey->created_at?->toIso8601String(),
+                'nomor' => $survey->serviceRequest->nomor,
+                'nama_pemohon' => $survey->serviceRequest->nama_pemohon,
+                'jenis_surat' => $survey->serviceRequest->letterType->nama,
+            ])
+            ->all();
+    }
+
+    /**
+     * @return Builder<SatisfactionSurvey>
+     */
+    private function surveyQuery(MetricsFilter $filter): Builder
+    {
+        return SatisfactionSurvey::query()
+            ->whereIn('permohonan_id', $this->query($filter)->select('id'));
+    }
+
+    /**
      * All late requests in the period, including completed ones, ordered by
      * the most urgent deadline.
      *
@@ -658,7 +727,8 @@ final class MetricsService
      *     selesai_at: string|null,
      *     due_at: string|null,
      *     duration_hours: float|null,
-     *     lateness: string
+     *     lateness: string,
+     *     skor_kepuasan: float|null
      * }>
      */
     public function reportRows(MetricsFilter $filter, int $perPage = 20): LengthAwarePaginator
@@ -686,7 +756,8 @@ final class MetricsService
      *     selesai_at: string|null,
      *     due_at: string|null,
      *     duration_hours: float|null,
-     *     lateness: string
+     *     lateness: string,
+     *     skor_kepuasan: float|null
      * }>
      */
     public function reportRowsForExport(MetricsFilter $filter): LazyCollection
@@ -704,7 +775,7 @@ final class MetricsService
     private function reportQuery(MetricsFilter $filter): Builder
     {
         return $this->query($filter)
-            ->with(['letterType:id,nama', 'officer:id,name'])
+            ->with(['letterType:id,nama', 'officer:id,name', 'satisfactionSurvey:id,permohonan_id,skor_rata'])
             ->orderByDesc('diterima_at')
             ->orderByDesc('id');
     }
@@ -721,7 +792,8 @@ final class MetricsService
      *     selesai_at: string|null,
      *     due_at: string|null,
      *     duration_hours: float|null,
-     *     lateness: string
+     *     lateness: string,
+     *     skor_kepuasan: float|null
      * }
      */
     private function reportRow(ServiceRequest $request, CarbonImmutable $now): array
@@ -746,6 +818,9 @@ final class MetricsService
             'due_at' => $request->due_at?->toIso8601String(),
             'duration_hours' => $duration,
             'lateness' => $this->latenessState($request, $now),
+            'skor_kepuasan' => $request->satisfactionSurvey !== null
+                ? round((float) $request->satisfactionSurvey->skor_rata, 2)
+                : null,
         ];
     }
 

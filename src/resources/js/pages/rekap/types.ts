@@ -33,6 +33,8 @@ export interface ReportSummary {
     avg_duration_hours: number;
     median_duration_hours: number;
     max_duration_hours: number;
+    survey_count: number;
+    avg_survey_score: number;
 }
 
 export interface ReportRow {
@@ -47,6 +49,7 @@ export interface ReportRow {
     due_at: string | null;
     duration_hours: number | null;
     lateness: ReportLateness;
+    skor_kepuasan: number | null;
 }
 
 export interface ReportFilters {

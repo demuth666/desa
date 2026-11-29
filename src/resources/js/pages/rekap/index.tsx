@@ -11,7 +11,7 @@ import { formatDecimal, formatInteger, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
-import { Download, RotateCcw } from 'lucide-react';
+import { Download, MessageSquare, RotateCcw } from 'lucide-react';
 import { ReportFilterBar, resetReportFilters } from './report-filters';
 import {
     type FilterOption,
@@ -143,6 +143,38 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                             }
                         />
                     </div>
+
+                    <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+                        <div className="flex min-w-0 items-start gap-3">
+                            <span className="bg-primary-soft text-accent-ink flex size-10 shrink-0 items-center justify-center rounded-full">
+                                <MessageSquare className="size-[18px]" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                                <h3 className="font-sans text-base leading-snug font-semibold">Kepuasan warga</h3>
+                                <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-relaxed">
+                                    {summary.survey_count === 0
+                                        ? 'Belum ada survei yang diisi untuk permohonan pada filter ini.'
+                                        : `Rata-rata penilaian dari ${formatInteger(summary.survey_count)} survei warga pada filter ini.`}
+                                </p>
+                            </div>
+                        </div>
+
+                        <dl className="flex shrink-0 items-end gap-8">
+                            <div>
+                                <dt className="text-muted-foreground text-xs">Rata-rata skor</dt>
+                                <dd className="font-display text-accent-ink mt-1 text-[2rem] leading-none font-medium tracking-[-0.015em] tabular-nums">
+                                    {summary.survey_count === 0 ? '—' : formatDecimal(summary.avg_survey_score, 2)}
+                                    {summary.survey_count > 0 && (
+                                        <span className="text-muted-foreground ml-1.5 font-sans text-sm leading-none font-normal">dari 5</span>
+                                    )}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="text-muted-foreground text-xs">Survei terisi</dt>
+                                <dd className="mt-1 text-xl leading-none font-medium tabular-nums">{formatInteger(summary.survey_count)}</dd>
+                            </div>
+                        </dl>
+                    </Card>
                 </section>
 
                 <section aria-labelledby="report-table-title" className="space-y-4">
@@ -177,7 +209,7 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                     ) : (
                         <>
                             <div className="hidden lg:block">
-                                <Table className="min-w-[1120px]">
+                                <Table className="min-w-[1240px]">
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Nomor</TableHead>
@@ -190,6 +222,7 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                                             <TableHead className="text-right">Durasi</TableHead>
                                             <TableHead>Batas waktu</TableHead>
                                             <TableHead>Keterlambatan</TableHead>
+                                            <TableHead className="text-right">Skor kepuasan</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -218,6 +251,9 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                                                 </TableCell>
                                                 <TableCell>
                                                     <LatenessBadge lateness={request.lateness} />
+                                                </TableCell>
+                                                <TableCell className="text-right whitespace-nowrap tabular-nums">
+                                                    <SurveyScore value={request.skor_kepuasan} />
                                                 </TableCell>
                                             </TableRow>
                                         ))}
@@ -270,6 +306,12 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                                                     </dd>
                                                 </div>
                                                 <div>
+                                                    <dt className="text-muted-foreground text-xs">Skor kepuasan</dt>
+                                                    <dd className="text-foreground mt-0.5 font-medium tabular-nums">
+                                                        <SurveyScore value={request.skor_kepuasan} />
+                                                    </dd>
+                                                </div>
+                                                <div>
                                                     <dt className="text-muted-foreground text-xs">Keterlambatan</dt>
                                                     <dd className="mt-1">
                                                         <LatenessBadge lateness={request.lateness} />
@@ -312,6 +354,23 @@ function DateTimeCell({ value }: { value: string | null }) {
         <span className="inline-flex flex-col">
             <span>{formatReportDate(value)}</span>
             <span className="text-muted-foreground text-xs">{formatReportTime(value)} WIB</span>
+        </span>
+    );
+}
+
+function SurveyScore({ value }: { value: number | null }) {
+    if (value === null) {
+        return (
+            <span className="text-muted-foreground" title="Belum ada survei">
+                —
+            </span>
+        );
+    }
+
+    return (
+        <span>
+            {formatDecimal(value, 2)}
+            <span className="text-muted-foreground font-normal"> / 5</span>
         </span>
     );
 }

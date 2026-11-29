@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\RequestStatus;
 use App\Models\LetterType;
+use App\Models\SatisfactionSurvey;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -30,10 +31,11 @@ it('shows the monthly report with aggregates and rows above the table', function
 
     $admin = User::factory()->admin()->create();
     $officer = User::factory()->perangkatDesa()->create(['name' => 'Petugas Satu', 'is_active' => true]);
+    $resident = User::factory()->warga()->create();
     $letterType = LetterType::factory()->create(['nama' => 'Surat Keterangan Domisili']);
     $inactiveType = LetterType::factory()->create(['nama' => 'Surat Lama', 'is_active' => false]);
 
-    reportRequest($letterType, [
+    $onTime = reportRequest($letterType, [
         'nomor' => 'SD-20260301-0001',
         'nama_pemohon' => 'Sari Tepat',
         'status' => RequestStatus::Selesai,
@@ -61,6 +63,15 @@ it('shows the monthly report with aggregates and rows above the table', function
         'due_at' => '2026-03-20 20:00:00',
     ]);
 
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $onTime->id,
+        'user_id' => $resident->id,
+        'rating_kecepatan' => 5,
+        'rating_keramahan' => 4,
+        'rating_kejelasan' => 4,
+        'komentar' => 'Pelayanan cepat dan ramah.',
+    ]);
+
     $this->actingAs($admin)
         ->get(route('rekap.index'))
         ->assertOk()
@@ -75,17 +86,22 @@ it('shows the monthly report with aggregates and rows above the table', function
             ->where('summary.received', 1)
             ->where('summary.late', 1)
             ->where('summary.on_time', 1)
+            ->where('summary.survey_count', 1)
+            ->where('summary.avg_survey_score', 4.33)
             ->where('requests.total', 3)
             ->where('requests.per_page', 20)
             ->where('requests.data.0.nomor', 'SD-20260319-0001')
             ->where('requests.data.0.lateness', 'within_sla')
             ->where('requests.data.0.duration_hours', null)
+            ->where('requests.data.0.skor_kepuasan', null)
             ->where('requests.data.1.nomor', 'SD-20260302-0001')
             ->where('requests.data.1.lateness', 'late')
             ->where('requests.data.1.duration_hours', 28)
+            ->where('requests.data.1.skor_kepuasan', null)
             ->where('requests.data.2.nomor', 'SD-20260301-0001')
             ->where('requests.data.2.lateness', 'on_time')
             ->where('requests.data.2.duration_hours', 8)
+            ->where('requests.data.2.skor_kepuasan', 4.33)
             ->where('requests.data.2.petugas', 'Petugas Satu')
             ->has('letterTypes', 2)
             ->where('letterTypes.0.is_active', true)

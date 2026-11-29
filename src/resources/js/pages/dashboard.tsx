@@ -4,6 +4,7 @@ import { LetterTypeList } from '@/components/dashboard/letter-type-list';
 import { OfficerTable } from '@/components/dashboard/officer-table';
 import { PeriodFilter } from '@/components/dashboard/period-filter';
 import { StatusComposition } from '@/components/dashboard/status-composition';
+import { SurveyComments } from '@/components/dashboard/survey-comments';
 import { TrendPanel } from '@/components/dashboard/trend-panel';
 import { EmptyState } from '@/components/empty-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -23,6 +24,7 @@ import type {
     DashboardPeriod,
     DashboardStatusSlice,
     DashboardSummary,
+    DashboardSurveyComment,
     DashboardTrendMode,
     DashboardTrends,
 } from '@/types/dashboard';
@@ -41,13 +43,24 @@ interface DashboardProps {
     officers: DashboardOfficer[];
     attention: DashboardAttentionItem[];
     trends: DashboardTrends;
+    surveyComments: DashboardSurveyComment[];
 }
 
 interface DashboardPageProps extends DashboardProps, SharedData {
     errors: Record<string, string>;
 }
 
-export default function Dashboard({ filters, dateLimits, summary, statuses, letterTypes, officers, attention, trends }: DashboardProps) {
+export default function Dashboard({
+    filters,
+    dateLimits,
+    summary,
+    statuses,
+    letterTypes,
+    officers,
+    attention,
+    trends,
+    surveyComments,
+}: DashboardProps) {
     const { errors } = usePage<DashboardPageProps>().props;
     const [trendMode, setTrendMode] = useState<DashboardTrendMode>('daily');
     const [isLoading, setIsLoading] = useState(false);
@@ -169,12 +182,13 @@ export default function Dashboard({ filters, dateLimits, summary, statuses, lett
                                 }
                             />
                             <KpiCard
-                                label="Tepat waktu"
-                                value={summary.completed === 0 ? '—' : formatPercent(summary.on_time_rate)}
+                                label="Rata-rata skor kepuasan"
+                                value={summary.survey_count === 0 ? '—' : formatDecimal(summary.avg_survey_score, 2)}
+                                suffix={summary.survey_count === 0 ? undefined : 'dari 5'}
                                 meta={
-                                    summary.completed === 0
-                                        ? 'Belum ada yang selesai'
-                                        : `${formatInteger(summary.on_time)} dari ${formatInteger(summary.completed)} selesai`
+                                    summary.survey_count === 0
+                                        ? 'Belum ada survei pada periode ini'
+                                        : `${formatInteger(summary.survey_count)} survei warga terisi`
                                 }
                             />
                         </section>
@@ -194,6 +208,8 @@ export default function Dashboard({ filters, dateLimits, summary, statuses, lett
                                 <LetterTypeList types={letterTypes} />
                             </div>
                         </div>
+
+                        <SurveyComments comments={surveyComments} surveyCount={summary.survey_count} />
 
                         <OfficerTable officers={officers} completed={summary.completed} />
 

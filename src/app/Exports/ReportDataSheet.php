@@ -43,7 +43,8 @@ final class ReportDataSheet implements FromGenerator, WithColumnFormatting, With
      *     selesai_at: string|null,
      *     due_at: string|null,
      *     duration_hours: float|null,
-     *     lateness: string
+     *     lateness: string,
+     *     skor_kepuasan: float|null
      * }>  $rows
      */
     public function __construct(private readonly LazyCollection $rows) {}
@@ -69,6 +70,7 @@ final class ReportDataSheet implements FromGenerator, WithColumnFormatting, With
             'Durasi (jam)',
             'Batas waktu',
             'Keterlambatan',
+            'Skor kepuasan',
         ];
     }
 
@@ -84,7 +86,8 @@ final class ReportDataSheet implements FromGenerator, WithColumnFormatting, With
      *     selesai_at: string|null,
      *     due_at: string|null,
      *     duration_hours: float|null,
-     *     lateness: string
+     *     lateness: string,
+     *     skor_kepuasan: float|null
      * }>
      */
     public function generator(): Generator
@@ -104,7 +107,8 @@ final class ReportDataSheet implements FromGenerator, WithColumnFormatting, With
      *     selesai_at: string|null,
      *     due_at: string|null,
      *     duration_hours: float|null,
-     *     lateness: string
+     *     lateness: string,
+     *     skor_kepuasan: float|null
      * }  $row
      * @return list<string|float|int|null>
      */
@@ -121,6 +125,7 @@ final class ReportDataSheet implements FromGenerator, WithColumnFormatting, With
             $row['duration_hours'],
             $this->dateCell($row['due_at']),
             $this->latenessLabel($row['lateness']),
+            $row['skor_kepuasan'],
         ];
     }
 
@@ -134,6 +139,7 @@ final class ReportDataSheet implements FromGenerator, WithColumnFormatting, With
             'G' => self::DATE_FORMAT,
             'H' => '0.00',
             'I' => self::DATE_FORMAT,
+            'K' => '0.00',
         ];
     }
 
@@ -153,6 +159,7 @@ final class ReportDataSheet implements FromGenerator, WithColumnFormatting, With
             'H' => 13,
             'I' => 19,
             'J' => 17,
+            'K' => 15,
         ];
     }
 
