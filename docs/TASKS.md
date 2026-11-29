@@ -107,7 +107,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
 
 ## Fase 6: Kualitas dan Penyelesaian
 
-- [ ] **T19. Seeder demo.**
+- [x] **T19. Seeder demo.**
   Sekitar 300 permohonan fiktif selama 3 bulan dengan sebaran jenis surat, status, petugas, sebagian terlambat, dan sebagian bersurvei, supaya dashboard tampak hidup. Semua data (nama, NIK) fiktif.
   *Selesai bila:* `migrate:fresh --seed` menghasilkan dashboard dengan data yang bervariasi.
   *Dependensi:* T18.

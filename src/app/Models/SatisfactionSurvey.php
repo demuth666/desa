@@ -22,11 +22,20 @@ class SatisfactionSurvey extends Model
     protected static function booted(): void
     {
         static::saving(function (SatisfactionSurvey $survey): void {
-            $survey->skor_rata = round(
-                ($survey->rating_kecepatan + $survey->rating_keramahan + $survey->rating_kejelasan) / 3,
-                2,
+            $survey->skor_rata = self::averageScore(
+                $survey->rating_kecepatan,
+                $survey->rating_keramahan,
+                $survey->rating_kejelasan,
             );
         });
+    }
+
+    /**
+     * The survey score is the rounded average of its three ratings.
+     */
+    public static function averageScore(int $speed, int $friendliness, int $clarity): float
+    {
+        return round(($speed + $friendliness + $clarity) / 3, 2);
     }
 
     /**

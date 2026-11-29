@@ -9,6 +9,7 @@ use App\Enums\RequestStatus;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\ServiceRequestRules;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -71,7 +72,7 @@ class CreateServiceRequest
                         'status' => RequestStatus::Diterima,
                         'sumber' => $sumber,
                         'diterima_at' => $receivedAt,
-                        'due_at' => $receivedAt->addHours($letterType->sla_jam),
+                        'due_at' => ServiceRequestRules::dueAt($receivedAt, $letterType),
                     ]);
 
                     $initialLog = $serviceRequest->statusLogs()->make([
@@ -109,6 +110,6 @@ class CreateServiceRequest
             ->map(fn (string $number): int => (int) substr($number, strlen($prefix)))
             ->max() ?? 0;
 
-        return $prefix.str_pad((string) ($sequence + 1), 4, '0', STR_PAD_LEFT);
+        return ServiceRequestRules::number($receivedAt, $sequence + 1);
     }
 }

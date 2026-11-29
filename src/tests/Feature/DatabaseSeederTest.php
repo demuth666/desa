@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 use App\Enums\UserRole;
 use App\Models\LetterType;
+use App\Models\RequestStatusLog;
+use App\Models\SatisfactionSurvey;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 it('seeds the default staff accounts', function (): void {
     $this->seed();
 
-    $users = User::query()->get();
+    $users = User::query()
+        ->whereIn('role', [UserRole::Admin, UserRole::KepalaDesa, UserRole::PerangkatDesa])
+        ->get();
 
     expect($users)->toHaveCount(4)
         ->and($users->where('role', UserRole::Admin))->toHaveCount(1)
         ->and($users->where('role', UserRole::KepalaDesa))->toHaveCount(1)
-        ->and($users->where('role', UserRole::PerangkatDesa))->toHaveCount(2)
-        ->and($users->where('role', UserRole::Warga))->toHaveCount(0);
+        ->and($users->where('role', UserRole::PerangkatDesa))->toHaveCount(2);
 
     $admin = $users->firstWhere('email', 'admin@simpel-desa.test');
 
@@ -32,6 +36,24 @@ it('seeds the default staff accounts', function (): void {
         ->toBe(UserRole::PerangkatDesa)
         ->and($users->firstWhere('email', 'perangkat2@simpel-desa.test')?->role)
         ->toBe(UserRole::PerangkatDesa);
+});
+
+it('seeds demo resident accounts with fictional identities', function (): void {
+    $this->seed();
+
+    $residents = User::query()->where('role', UserRole::Warga)->get();
+
+    expect($residents)->toHaveCount(24)
+        ->and($residents->pluck('nik')->unique())->toHaveCount(24)
+        ->and($residents->pluck('email')->unique())->toHaveCount(24);
+
+    $resident = User::query()->where('email', 'warga01@simpel-desa.test')->sole();
+
+    expect($resident->name)->toBe('Asep Sunandar')
+        ->and($resident->nik)->toHaveLength(16)
+        ->and($resident->nik)->toStartWith('3204')
+        ->and($resident->is_active)->toBeTrue()
+        ->and(Hash::check('password', $resident->password))->toBeTrue();
 });
 
 it('seeds the twelve letter types with their initial SLA', function (): void {
@@ -67,10 +89,24 @@ it('seeds the twelve letter types with their initial SLA', function (): void {
 
 it('can run the seeder more than once without duplicating data', function (): void {
     $this->seed();
+
+    $counts = [
+        'users' => User::query()->count(),
+        'letter_types' => LetterType::query()->count(),
+        'service_requests' => ServiceRequest::withTrashed()->count(),
+        'status_logs' => RequestStatusLog::query()->count(),
+        'surveys' => SatisfactionSurvey::query()->count(),
+    ];
+
     $this->seed();
 
-    expect(User::query()->count())->toBe(4)
-        ->and(LetterType::query()->count())->toBe(12);
+    expect(User::query()->count())->toBe($counts['users'])
+        ->and(LetterType::query()->count())->toBe($counts['letter_types'])
+        ->and(ServiceRequest::withTrashed()->count())->toBe($counts['service_requests'])
+        ->and(RequestStatusLog::query()->count())->toBe($counts['status_logs'])
+        ->and(SatisfactionSurvey::query()->count())->toBe($counts['surveys'])
+        ->and($counts['service_requests'])->toBe(300)
+        ->and($counts['surveys'])->toBeGreaterThan(0);
 });
 
 it('does not overwrite admin changes when the seeder is rerun', function (): void {
