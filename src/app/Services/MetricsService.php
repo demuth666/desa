@@ -605,6 +605,12 @@ final class MetricsService
     }
 
     /**
+     * Surveys whose request matches the filter.
+     *
+     * Survey indicators follow the request period, like every other indicator,
+     * so the dashboard score, rekap rows, and export always describe the same
+     * request set even when a survey was filled after the period ended.
+     *
      * @return Builder<SatisfactionSurvey>
      */
     private function surveyQuery(MetricsFilter $filter): Builder

@@ -147,10 +147,10 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                     <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
                         <div className="flex min-w-0 items-start gap-3">
                             <span className="bg-primary-soft text-accent-ink flex size-10 shrink-0 items-center justify-center rounded-full">
-                                <MessageSquare className="size-[18px]" aria-hidden="true" />
+                                <MessageSquare className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
                             </span>
                             <div className="min-w-0">
-                                <h3 className="font-sans text-base leading-snug font-semibold">Kepuasan warga</h3>
+                                <h3 className="font-sans text-lg leading-snug font-semibold">Kepuasan warga</h3>
                                 <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-relaxed">
                                     {summary.survey_count === 0
                                         ? 'Belum ada survei yang diisi untuk permohonan pada filter ini.'
@@ -306,15 +306,15 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                                                     </dd>
                                                 </div>
                                                 <div>
-                                                    <dt className="text-muted-foreground text-xs">Skor kepuasan</dt>
-                                                    <dd className="text-foreground mt-0.5 font-medium tabular-nums">
-                                                        <SurveyScore value={request.skor_kepuasan} />
-                                                    </dd>
-                                                </div>
-                                                <div>
                                                     <dt className="text-muted-foreground text-xs">Keterlambatan</dt>
                                                     <dd className="mt-1">
                                                         <LatenessBadge lateness={request.lateness} />
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-muted-foreground text-xs">Skor kepuasan</dt>
+                                                    <dd className="text-foreground mt-0.5 font-medium tabular-nums">
+                                                        <SurveyScore value={request.skor_kepuasan} />
                                                     </dd>
                                                 </div>
                                             </dl>

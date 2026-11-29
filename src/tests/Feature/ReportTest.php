@@ -342,9 +342,10 @@ it('matches the dashboard summary for the same period', function (): void {
 
     $admin = User::factory()->admin()->create();
     $officer = User::factory()->perangkatDesa()->create();
+    $resident = User::factory()->warga()->create();
     $letterType = LetterType::factory()->create(['sla_jam' => 24]);
 
-    reportRequest($letterType, [
+    $completedOnTime = reportRequest($letterType, [
         'status' => RequestStatus::Selesai,
         'diterima_at' => '2026-03-02 08:00:00',
         'due_at' => '2026-03-03 08:00:00',
@@ -371,6 +372,14 @@ it('matches the dashboard summary for the same period', function (): void {
         'due_at' => '2026-03-09 08:00:00',
     ]);
 
+    SatisfactionSurvey::factory()->create([
+        'permohonan_id' => $completedOnTime->id,
+        'user_id' => $resident->id,
+        'rating_kecepatan' => 5,
+        'rating_keramahan' => 4,
+        'rating_kejelasan' => 4,
+    ]);
+
     $rekapResponse = $this->actingAs($admin)
         ->get(route('rekap.index', [
             'periode' => 'custom',
@@ -388,7 +397,9 @@ it('matches the dashboard summary for the same period', function (): void {
 
     expect($rekapSummary)->toEqual($dashboardSummary)
         ->and($rekapSummary['total'])->toBe(4)
-        ->and($rekapSummary['late'])->toBe(2);
+        ->and($rekapSummary['late'])->toBe(2)
+        ->and($rekapSummary['survey_count'])->toBe(1)
+        ->and($rekapSummary['avg_survey_score'])->toBe(4.33);
 });
 
 it('validates report filters', function (): void {

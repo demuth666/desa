@@ -292,6 +292,12 @@ class DashboardTest extends TestCase
             'due_at' => '2026-03-06 08:00:00',
             'selesai_at' => '2026-03-05 12:00:00',
         ]);
+        $outsideRequest = $this->createDashboardRequest($letterType, [
+            'status' => RequestStatus::Selesai,
+            'diterima_at' => '2026-02-15 08:00:00',
+            'due_at' => '2026-02-16 08:00:00',
+            'selesai_at' => '2026-02-15 12:00:00',
+        ]);
 
         SatisfactionSurvey::factory()->create([
             'permohonan_id' => $requestOne->id,
@@ -313,13 +319,25 @@ class DashboardTest extends TestCase
             'created_at' => '2026-03-19 10:00:00',
             'updated_at' => '2026-03-19 10:00:00',
         ]);
+        SatisfactionSurvey::factory()->create([
+            'permohonan_id' => $outsideRequest->id,
+            'user_id' => $resident->id,
+            'rating_kecepatan' => 1,
+            'rating_keramahan' => 1,
+            'rating_kejelasan' => 1,
+            'komentar' => 'Survei di luar periode.',
+            'created_at' => '2026-03-19 11:00:00',
+            'updated_at' => '2026-03-19 11:00:00',
+        ]);
 
         $response = $this->actingAs($admin)
             ->get('/dashboard?period=custom&start=2026-03-01&end=2026-03-20')
             ->assertOk();
 
         $props = $response->viewData('page')['props'];
-        $expectedAverage = round((float) SatisfactionSurvey::query()->avg('skor_rata'), 2);
+        $expectedAverage = round((float) SatisfactionSurvey::query()
+            ->whereIn('permohonan_id', [$requestOne->id, $requestTwo->id])
+            ->avg('skor_rata'), 2);
 
         $this->assertSame($expectedAverage, $props['summary']['avg_survey_score']);
         $this->assertSame(2, $props['summary']['survey_count']);
