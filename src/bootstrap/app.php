@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Tunnel dev seperti ngrok meneruskan skema lewat X-Forwarded-Proto.
+        // Tanpa ini, URL yang dibuat Laravel tetap http dan diblokir browser
+        // sebagai mixed content saat halaman diakses lewat HTTPS.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             EnsureUserIsActive::class,
             HandleInertiaRequests::class,

@@ -24,7 +24,7 @@ SIMPEL-DESA adalah aplikasi web internal untuk satu pemerintah desa guna memanta
 |---|---|
 | Backend | Laravel 12, PHP 8.3+ |
 | Frontend | Inertia.js + React (TypeScript) memakai starter kit React Laravel 12. Blade hanya dipakai sebagai root template (`app.blade.php`), seluruh halaman dibuat di React. |
-| UI | Tailwind CSS + shadcn/ui, grafik memakai Recharts. Tampilan wajib mengikuti `DESIGN.md` (gaya ramah dan membulat terinspirasi Ko-fi, palet hijau-krem). |
+| UI | Tailwind CSS + shadcn/ui, grafik memakai Recharts. Tampilan wajib mengikuti `DESIGN.md`: seluruh halaman memakai arah Navy Arsip (navy, netral sejuk, periwinkle). |
 | Database | **PostgreSQL 16**. Kode wajib memakai Eloquent/Query Builder tanpa SQL khusus vendor, sehingga bisa pindah ke MySQL hanya dengan mengubah `.env`. Jika di laptop lebih mudah memakai MySQL (Laragon/XAMPP), itu juga diperbolehkan. |
 | Excel/CSV | maatwebsite/excel |
 | Testing | Pest (feature test untuk aturan bisnis utama) |
@@ -143,7 +143,7 @@ Status, peran, dan sumber dibuat sebagai PHP backed enum.
 
 - Antarmuka Bahasa Indonesia penuh, format tanggal Indonesia, waktu WIB.
 - Responsif (nyaman di HP untuk warga, di desktop untuk dashboard).
-- Tampilan konsisten dengan `DESIGN.md` (token warna, tipografi Nunito, komponen, nada bahasa). Hanya mode terang.
+- Tampilan konsisten dengan `DESIGN.md` (token warna, tipografi Fraunces dan Public Sans, komponen, nada bahasa). Hanya mode terang.
 - Keamanan dasar: Policy per peran, Form Request validation, proteksi CSRF, hash kata sandi, NIK tersamar di daftar.
 - Logika perhitungan indikator berada di satu service class (`MetricsService`) agar dashboard, rekap, dan ekspor konsisten.
 - Query agregat memakai satu query terkelompok, bukan loop (hindari N+1).

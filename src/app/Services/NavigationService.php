@@ -16,8 +16,8 @@ class NavigationService
     {
         if ($user->role === UserRole::Warga) {
             return [
-                $this->item('Permohonan Saya', 'permohonan-saya.index', 'file-text'),
-                $this->item('Ajukan Permohonan', 'permohonan-saya.create', 'file-plus'),
+                $this->item('Permohonan saya', 'permohonan-saya.index', 'file-text'),
+                $this->item('Ajukan permohonan', 'permohonan-saya.create', 'file-plus'),
             ];
         }
 
@@ -27,7 +27,7 @@ class NavigationService
         ];
 
         if ($user->role !== UserRole::KepalaDesa) {
-            $items[] = $this->item('Input Manual', 'permohonan.create', 'file-plus');
+            $items[] = $this->item('Input manual', 'permohonan.create', 'file-plus');
         }
 
         $items[] = $this->item('Rekap', 'rekap.index', 'table-2');
@@ -37,7 +37,7 @@ class NavigationService
         }
 
         if ($user->role === UserRole::Admin) {
-            $items[] = $this->item('Jenis Surat', 'jenis-surat.index', 'files');
+            $items[] = $this->item('Jenis surat', 'jenis-surat.index', 'files');
             $items[] = $this->item('Pengguna', 'pengguna.index', 'users');
         }
 

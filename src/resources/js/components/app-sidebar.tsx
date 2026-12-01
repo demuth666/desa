@@ -10,7 +10,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
-            <SidebarHeader className="px-3 pt-4 pb-2">
+            <SidebarHeader className="px-3 pt-4 pb-2 group-data-[collapsible=icon]:px-1">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">

@@ -12,7 +12,7 @@ export function NavMain({ items = [] }: { items: NavigationItem[] }) {
     );
 
     return (
-        <SidebarGroup className="px-2 py-0">
+        <SidebarGroup className="px-3 pt-2 pb-0">
             <SidebarGroupLabel>Menu</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
@@ -20,7 +20,7 @@ export function NavMain({ items = [] }: { items: NavigationItem[] }) {
                         <SidebarMenuButton asChild isActive={activeHref === item.href} tooltip={item.title}>
                             <Link href={item.href} prefetch>
                                 <NavIcon name={item.icon} />
-                                <span>{item.title}</span>
+                                <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

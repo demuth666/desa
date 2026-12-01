@@ -12,7 +12,7 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
-        title: 'Kata Sandi',
+        title: 'Kata sandi',
         url: '/settings/password',
         icon: null,
     },
@@ -35,7 +35,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                                 variant="ghost"
                                 asChild
                                 className={cn('w-full justify-start', {
-                                    'bg-primary-soft text-primary hover:bg-primary-soft font-bold': currentPath === item.url,
+                                    'bg-primary-soft text-primary hover:bg-primary-soft font-semibold': currentPath === item.url,
                                 })}
                             >
                                 <Link href={item.url} prefetch>

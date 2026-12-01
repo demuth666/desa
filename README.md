@@ -55,6 +55,45 @@ Prasyarat: Docker dan Docker Compose. Seluruh perintah PHP, Composer, Node, dan 
 
 Database PostgreSQL dapat diakses dari host lewat port `5434` (bisa diubah dengan `DB_PORT` di `.env` root). Database pengembangan bernama `simpel_desa`; database test bernama `simpel_desa_test` dan dibuat otomatis saat volume database pertama kali diinisialisasi.
 
+### Mengakses lewat ngrok
+
+Pakai aset hasil build, bukan Vite dev server. Ini menghindari dua masalah ngrok gratis: halaman peringatan `ERR_NGROK_6024` dan CORS untuk aset lintas domain.
+
+1. Samakan `APP_URL` di `src/.env` dengan domain tunnel Laravel dan biarkan `VITE_TUNNEL_HOST` kosong:
+
+   ```dotenv
+   APP_URL=https://<laravel>.ngrok-free.app
+   VITE_TUNNEL_HOST=
+   ```
+
+2. Hentikan Vite dan build aset:
+
+   ```bash
+   docker compose stop vite
+   docker compose exec app npm run build
+   rm -f src/public/hot
+   ```
+
+3. Jalankan satu tunnel ke Laravel:
+
+   ```bash
+   ngrok http 8000
+   ```
+
+4. Buka domain tunnel Laravel. Jika muncul halaman peringatan ngrok, klik **Visit Site** sekali. Setelah itu semua aset dimuat dari domain yang sama.
+
+Setiap ada perubahan frontend, ulangi `npm run build` sebelum reload. Untuk kembali ke mode dev lokal, jalankan `docker compose start vite`; `public/hot` akan dibuat ulang otomatis.
+
+#### Mode dev dengan dua tunnel
+
+Jika memakai ngrok berbayar atau cara lain yang tidak menampilkan halaman peringatan, Vite dev server bisa diekspos lewat tunnel terpisah. Isi host tunnel Vite (tanpa `https://`), jalankan `ngrok http 5173`, lalu restart Vite:
+
+```dotenv
+VITE_TUNNEL_HOST=<vite>.ngrok-free.app
+```
+
+Pada ngrok gratis cara ini tidak andal: request modul dari domain Laravel ke domain Vite diblokir CORS karena halaman peringatan ngrok mencegatnya.
+
 ## Perintah Pengembangan
 
 ```bash

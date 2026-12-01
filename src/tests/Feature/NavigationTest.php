@@ -23,12 +23,12 @@ it('shares navigation items according to the user role', function (string $roleV
 })->with([
     'admin' => [
         UserRole::Admin->value,
-        ['Dashboard', 'Permohonan', 'Input Manual', 'Rekap', 'Impor CSV', 'Jenis Surat', 'Pengguna'],
+        ['Dashboard', 'Permohonan', 'Input manual', 'Rekap', 'Impor CSV', 'Jenis surat', 'Pengguna'],
         'dashboard',
     ],
     'perangkat desa' => [
         UserRole::PerangkatDesa->value,
-        ['Dashboard', 'Permohonan', 'Input Manual', 'Rekap', 'Impor CSV'],
+        ['Dashboard', 'Permohonan', 'Input manual', 'Rekap', 'Impor CSV'],
         'dashboard',
     ],
     'kepala desa' => [
@@ -38,7 +38,7 @@ it('shares navigation items according to the user role', function (string $roleV
     ],
     'warga' => [
         UserRole::Warga->value,
-        ['Permohonan Saya', 'Ajukan Permohonan'],
+        ['Permohonan saya', 'Ajukan permohonan'],
         'permohonan-saya.index',
     ],
 ]);

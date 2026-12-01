@@ -37,7 +37,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     return (
-        <AuthLayout title="Masuk ke akun Anda" description="Masukkan email dan kata sandi untuk melanjutkan.">
+        <AuthLayout title="Masuk ke akun" description="Untuk warga dan petugas desa">
             <Head title="Masuk" />
 
             <form className="flex flex-col gap-6" onSubmit={submit}>
@@ -54,15 +54,17 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
                             placeholder="nama@email.com"
+                            aria-invalid={errors.email ? true : undefined}
+                            aria-describedby={errors.email ? 'email-error' : undefined}
                         />
-                        <InputError message={errors.email} />
+                        <InputError id="email-error" message={errors.email} />
                     </div>
 
                     <div className="grid gap-2">
                         <div className="flex items-center justify-between gap-4">
                             <Label htmlFor="password">Kata sandi</Label>
                             {canResetPassword && (
-                                <TextLink href={route('password.request')} className="text-sm font-semibold" tabIndex={5}>
+                                <TextLink href={route('password.request')} className="text-sm font-medium" tabIndex={5}>
                                     Lupa kata sandi?
                                 </TextLink>
                             )}
@@ -76,11 +78,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Kata sandi Anda"
+                            aria-invalid={errors.password ? true : undefined}
+                            aria-describedby={errors.password ? 'password-error' : undefined}
                         />
-                        <InputError message={errors.password} />
+                        <InputError id="password-error" message={errors.password} />
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-h-11 items-center gap-3">
                         <Checkbox
                             id="remember"
                             name="remember"
@@ -88,7 +92,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             checked={data.remember}
                             onCheckedChange={(checked) => setData('remember', checked === true)}
                         />
-                        <Label htmlFor="remember" className="font-medium">
+                        <Label htmlFor="remember" className="flex min-h-11 items-center font-medium">
                             Ingat saya di perangkat ini
                         </Label>
                     </div>
@@ -99,15 +103,15 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </Button>
                 </div>
 
-                <div className="text-muted-foreground text-center text-sm">
-                    Belum punya akun?{' '}
-                    <TextLink href={route('register')} className="font-semibold" tabIndex={5}>
+                <div className="border-border/80 text-muted-foreground border-t pt-5 text-center text-sm">
+                    <span className="max-[359px]:block">Belum punya akun?</span>{' '}
+                    <TextLink href={route('register')} className="font-medium whitespace-nowrap" tabIndex={5}>
                         Daftar sebagai warga
                     </TextLink>
                 </div>
             </form>
 
-            {status && <p className="text-secondary-foreground mt-4 text-center text-sm font-semibold">{status}</p>}
+            {status && <p className="text-secondary-foreground mt-4 text-center text-sm font-medium">{status}</p>}
         </AuthLayout>
     );
 }

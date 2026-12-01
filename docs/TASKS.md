@@ -11,7 +11,7 @@ Daftar pekerjaan untuk agen AI. Rujukan kebutuhan ada di `PRD.md`, aturan kerja 
   *Selesai bila:* `php artisan test` hijau, halaman login tampil, koneksi DB berhasil.
 
 - [x] **T02. Layout dan navigasi.**
-  Terapkan token warna, radius, dan font Nunito dari `DESIGN.md` ke `resources/css/app.css` dan tema shadcn/ui (termasuk token status dan `primary-soft`), hapus pengaturan tema gelap bawaan. Buat layout aplikasi dengan sidebar yang menu-nya menyesuaikan peran, komponen dasar (tombol pil, kartu, input, badge status, tabel, keadaan kosong) sesuai `DESIGN.md`, semua teks Bahasa Indonesia.
+  Terapkan token warna, radius, serta font Fraunces dan Public Sans dari `DESIGN.md` ke `resources/css/app.css` dan tema shadcn/ui (termasuk token status dan `primary-soft`), hapus pengaturan tema gelap bawaan. Buat layout aplikasi dengan sidebar yang menu-nya menyesuaikan peran, komponen dasar (tombol pil, kartu, input, badge status, tabel, keadaan kosong) sesuai `DESIGN.md`, semua teks Bahasa Indonesia.
   *Selesai bila:* tiap peran melihat menu berbeda dan halaman placeholder-nya, komponen dasar tampil sesuai `DESIGN.md` di mobile dan desktop, tidak ada hex warna di komponen.
   *Dependensi:* T01.
 

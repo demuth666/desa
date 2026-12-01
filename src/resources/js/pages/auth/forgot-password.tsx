@@ -22,10 +22,10 @@ export default function ForgotPassword({ status }: { status?: string }) {
     };
 
     return (
-        <AuthLayout title="Lupa kata sandi" description="Masukkan email Anda untuk menerima tautan pengaturan ulang kata sandi.">
+        <AuthLayout title="Lupa kata sandi" description="Masukkan email Anda untuk menerima tautan pengaturan ulang kata sandi">
             <Head title="Lupa kata sandi" />
 
-            {status && <div className="text-secondary-foreground mb-4 text-center text-sm font-semibold">{status}</div>}
+            {status && <div className="text-secondary-foreground mb-4 text-center text-sm font-medium">{status}</div>}
 
             <div className="space-y-6">
                 <form onSubmit={submit}>

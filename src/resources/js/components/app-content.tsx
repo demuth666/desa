@@ -7,7 +7,11 @@ interface AppContentProps extends React.ComponentProps<'div'> {
 
 export function AppContent({ variant = 'header', children, ...props }: AppContentProps) {
     if (variant === 'sidebar') {
-        return <SidebarInset {...props}>{children}</SidebarInset>;
+        return (
+            <SidebarInset {...props}>
+                <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col">{children}</div>
+            </SidebarInset>
+        );
     }
 
     return (

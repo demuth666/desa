@@ -25,7 +25,7 @@ export function DeleteLetterTypeDialog({ letterType, onClose }: DeleteLetterType
                 <DialogHeader>
                     <DialogTitle>Hapus jenis surat?</DialogTitle>
                     <DialogDescription>
-                        <strong className="text-foreground font-semibold">{letterType.nama}</strong> akan dihapus permanen. Tindakan ini tidak bisa
+                        <strong className="text-foreground font-medium">{letterType.nama}</strong> akan dihapus permanen. Tindakan ini tidak bisa
                         dibatalkan.
                     </DialogDescription>
                 </DialogHeader>

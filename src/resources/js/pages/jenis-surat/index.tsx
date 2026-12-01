@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/empty-state';
+import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ import { DeleteLetterTypeDialog } from './delete-letter-type-dialog';
 import { LetterTypeFormDialog } from './letter-type-form-dialog';
 import { type LetterType } from './types';
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Jenis Surat', href: '/jenis-surat' }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Jenis surat', href: '/jenis-surat' }];
 
 interface JenisSuratIndexProps {
     letterTypes: LetterType[];
@@ -45,27 +46,24 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Jenis Surat" />
+            <Head title="Jenis surat" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="space-y-1.5">
-                        <h1 className="text-3xl font-extrabold tracking-tight">Jenis Surat</h1>
-                        <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                            Kelola layanan surat desa beserta batas waktu penyelesaiannya.
-                        </p>
-                    </div>
-
-                    <Button onClick={openCreate} className="w-full sm:w-auto">
-                        <Plus className="size-4" aria-hidden="true" />
-                        Tambah jenis surat
-                    </Button>
-                </header>
+            <div className="flex min-w-0 flex-1 flex-col gap-8 p-4 md:p-6 lg:p-8">
+                <PageHeader
+                    title="Jenis surat"
+                    description="Kelola layanan surat desa beserta batas waktu penyelesaiannya."
+                    actions={
+                        <Button onClick={openCreate} className="w-full sm:w-auto">
+                            <Plus className="size-4" aria-hidden="true" />
+                            Tambah jenis surat
+                        </Button>
+                    }
+                />
 
                 {flash.success && (
                     <Alert className="border-selesai-dot/30 bg-selesai-bg text-selesai-fg">
                         <CircleCheck className="size-4" aria-hidden="true" />
-                        <AlertTitle className="font-bold">Berhasil</AlertTitle>
+                        <AlertTitle className="font-semibold">Berhasil</AlertTitle>
                         <AlertDescription>{flash.success}</AlertDescription>
                     </Alert>
                 )}
@@ -73,18 +71,18 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                 {flash.error && (
                     <Alert className="border-terlambat-dot/30 bg-terlambat-bg text-terlambat-fg [&>svg]:text-terlambat-fg">
                         <CircleAlert className="size-4" aria-hidden="true" />
-                        <AlertTitle className="font-bold">Tidak bisa dilakukan</AlertTitle>
+                        <AlertTitle className="font-semibold">Tidak bisa dilakukan</AlertTitle>
                         <AlertDescription>{flash.error}</AlertDescription>
                     </Alert>
                 )}
 
                 <section className="space-y-4">
-                    <div className="flex flex-col gap-1.5">
-                        <h2 className="text-xl font-bold">Daftar jenis surat</h2>
+                    <div className="flex flex-col gap-1.5 lg:flex-row lg:items-baseline lg:justify-between lg:gap-6">
                         <p className="text-muted-foreground text-sm">
-                            {letterTypes.length} jenis surat, {activeCount} aktif
+                            <span className="text-foreground font-medium tabular-nums">{letterTypes.length}</span> jenis surat ·{' '}
+                            <span className="text-foreground font-medium tabular-nums">{activeCount}</span> aktif
                         </p>
-                        <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
+                        <p className="text-muted-foreground max-w-lg text-xs leading-relaxed">
                             Perubahan SLA hanya berlaku untuk permohonan baru. Jenis surat yang sudah dipakai tidak bisa dihapus, cukup dinonaktifkan.
                         </p>
                     </div>
@@ -104,7 +102,7 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                         </Card>
                     ) : (
                         <>
-                            <div className="hidden md:block">
+                            <div className="hidden min-[1440px]:block">
                                 <Table className="min-w-[840px]">
                                     <TableHeader>
                                         <TableRow>
@@ -119,9 +117,11 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                                         {letterTypes.map((letterType) => (
                                             <TableRow key={letterType.id}>
                                                 <TableCell>
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <span className="font-semibold">{letterType.nama}</span>
-                                                        <span className="text-muted-foreground text-xs font-semibold">{letterType.kode}</span>
+                                                    <div className="flex flex-col gap-1">
+                                                        <span className="font-medium">{letterType.nama}</span>
+                                                        <span className="text-muted-foreground text-[11px] font-medium tracking-[0.02em]">
+                                                            {letterType.kode}
+                                                        </span>
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="tabular-nums">{letterType.sla_jam} jam</TableCell>
@@ -144,13 +144,15 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                                 </Table>
                             </div>
 
-                            <ul className="space-y-3 md:hidden">
+                            <ul className="grid gap-3 min-[1440px]:hidden lg:grid-cols-2">
                                 {letterTypes.map((letterType) => (
                                     <li key={letterType.id} className="border-border bg-card shadow-soft rounded-lg border p-5">
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="min-w-0">
-                                                <p className="leading-snug font-bold">{letterType.nama}</p>
-                                                <p className="text-muted-foreground mt-0.5 text-xs font-semibold">{letterType.kode}</p>
+                                                <p className="leading-snug font-medium">{letterType.nama}</p>
+                                                <p className="text-muted-foreground mt-1 text-[11px] font-medium tracking-[0.02em]">
+                                                    {letterType.kode}
+                                                </p>
                                             </div>
                                             <ActiveBadge active={letterType.is_active} />
                                         </div>
@@ -158,11 +160,11 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                                         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                                             <div>
                                                 <dt className="text-muted-foreground text-xs">Batas waktu</dt>
-                                                <dd className="mt-0.5 font-semibold tabular-nums">{letterType.sla_jam} jam</dd>
+                                                <dd className="mt-0.5 font-medium tabular-nums">{letterType.sla_jam} jam</dd>
                                             </div>
                                             <div>
                                                 <dt className="text-muted-foreground text-xs">Pemakaian</dt>
-                                                <dd className="mt-0.5 font-semibold">
+                                                <dd className="mt-0.5 font-medium">
                                                     <UsageLabel count={letterType.permohonan_count} />
                                                 </dd>
                                             </div>
@@ -194,11 +196,11 @@ function ActiveBadge({ active }: { active: boolean }) {
         <Badge
             variant="secondary"
             className={cn(
-                'h-7 gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap',
+                'h-6 gap-1.5 px-2.5 text-xs font-medium whitespace-nowrap',
                 active ? 'bg-selesai-bg text-selesai-fg' : 'bg-dibatalkan-bg text-dibatalkan-fg',
             )}
         >
-            <span className={cn('size-2 rounded-full', active ? 'bg-selesai-dot' : 'bg-dibatalkan-dot')} aria-hidden="true" />
+            <span className={cn('size-1.5 rounded-full', active ? 'bg-selesai-dot' : 'bg-dibatalkan-dot')} aria-hidden="true" />
             {active ? 'Aktif' : 'Nonaktif'}
         </Badge>
     );
@@ -232,13 +234,24 @@ function LetterTypeActions({ letterType, onEdit, onDelete }: LetterTypeActionsPr
     };
 
     return (
-        <div className="flex flex-wrap items-center justify-start gap-1 md:justify-end">
-            <Button variant="ghost" size="sm" onClick={onEdit} className="h-11 md:h-9">
+        <div className="grid w-full grid-cols-3 items-center gap-1 min-[1440px]:flex min-[1440px]:w-auto min-[1440px]:flex-wrap min-[1440px]:justify-end min-[1440px]:gap-0.5">
+            <Button
+                variant="ghost"
+                size="sm"
+                onClick={onEdit}
+                className="h-11 w-full justify-center px-2 text-xs min-[1440px]:h-9 min-[1440px]:w-auto min-[1440px]:px-3 min-[1440px]:text-sm"
+            >
                 <Pencil className="size-4" aria-hidden="true" />
                 Ubah
             </Button>
 
-            <Button variant="ghost" size="sm" onClick={toggleStatus} disabled={toggling} className="h-11 md:h-9">
+            <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleStatus}
+                disabled={toggling}
+                className="h-11 w-full justify-center px-2 text-xs min-[1440px]:h-9 min-[1440px]:w-auto min-[1440px]:px-3 min-[1440px]:text-sm"
+            >
                 {toggling ? (
                     <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                 ) : letterType.is_active ? (
@@ -251,18 +264,19 @@ function LetterTypeActions({ letterType, onEdit, onDelete }: LetterTypeActionsPr
 
             {isUsed ? (
                 <span
-                    className="text-muted-foreground inline-flex h-11 items-center gap-1.5 px-4 text-sm font-semibold md:h-9"
+                    className="text-muted-foreground inline-flex h-11 w-full items-center justify-center gap-1.5 px-2 text-xs font-medium min-[1440px]:h-9 min-[1440px]:w-auto min-[1440px]:px-3 min-[1440px]:text-sm"
                     title="Jenis surat sudah dipakai. Nonaktifkan saja."
                 >
                     <LockKeyhole className="size-4" aria-hidden="true" />
-                    Tidak bisa dihapus
+                    <span className="min-[1440px]:hidden">Terkunci</span>
+                    <span className="hidden min-[1440px]:inline">Tidak bisa dihapus</span>
                 </span>
             ) : (
                 <Button
                     variant="ghost"
                     size="sm"
                     onClick={onDelete}
-                    className="text-destructive hover:bg-terlambat-bg hover:text-terlambat-fg h-11 md:h-9"
+                    className="text-destructive hover:bg-terlambat-bg hover:text-terlambat-fg h-11 w-full justify-center px-2 text-xs min-[1440px]:h-9 min-[1440px]:w-auto min-[1440px]:px-3 min-[1440px]:text-sm"
                 >
                     <Trash2 className="size-4" aria-hidden="true" />
                     Hapus

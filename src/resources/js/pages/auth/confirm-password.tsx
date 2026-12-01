@@ -23,7 +23,7 @@ export default function ConfirmPassword() {
     };
 
     return (
-        <AuthLayout title="Konfirmasi kata sandi" description="Area ini dilindungi. Konfirmasikan kata sandi Anda sebelum melanjutkan.">
+        <AuthLayout title="Konfirmasi kata sandi" description="Area ini dilindungi. Konfirmasikan kata sandi Anda sebelum melanjutkan">
             <Head title="Konfirmasi kata sandi" />
 
             <form onSubmit={submit}>

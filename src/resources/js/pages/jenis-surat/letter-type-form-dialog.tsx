@@ -99,7 +99,7 @@ export function LetterTypeFormDialog({ letterType, onClose }: LetterTypeFormDial
                                 className="pr-14"
                                 placeholder="24"
                             />
-                            <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-semibold">
+                            <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-medium">
                                 jam
                             </span>
                         </div>

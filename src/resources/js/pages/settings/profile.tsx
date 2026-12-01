@@ -83,14 +83,14 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                         href={route('verification.send')}
                                         method="post"
                                         as="button"
-                                        className="text-primary hover:text-primary-hover focus-visible:ring-ring/30 rounded-sm text-sm font-semibold underline underline-offset-4 focus-visible:ring-[3px] focus-visible:outline-hidden"
+                                        className="text-primary hover:text-primary-hover focus-visible:ring-ring/25 rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:ring-[3px] focus-visible:outline-hidden"
                                     >
-                                        Klik di sini untuk mengirim ulang email verifikasi.
+                                        Kirim ulang email verifikasi
                                     </Link>
                                 </p>
 
                                 {status === 'verification-link-sent' && (
-                                    <div className="text-secondary-foreground mt-2 text-sm font-semibold">
+                                    <div className="text-secondary-foreground mt-2 text-sm font-medium">
                                         Tautan verifikasi baru telah dikirim ke alamat email Anda.
                                     </div>
                                 )}

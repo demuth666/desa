@@ -17,11 +17,11 @@ export default function VerifyEmail({ status }: { status?: string }) {
     };
 
     return (
-        <AuthLayout title="Verifikasi email" description="Verifikasi alamat email Anda dengan mengeklik tautan yang telah kami kirim.">
+        <AuthLayout title="Verifikasi email" description="Verifikasi alamat email Anda dengan mengeklik tautan yang telah kami kirim">
             <Head title="Verifikasi email" />
 
             {status === 'verification-link-sent' && (
-                <div className="text-secondary-foreground mb-4 text-center text-sm font-semibold">
+                <div className="text-secondary-foreground mb-4 text-center text-sm font-medium">
                     Tautan verifikasi baru telah dikirim ke alamat email yang Anda daftarkan.
                 </div>
             )}

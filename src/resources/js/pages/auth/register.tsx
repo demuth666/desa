@@ -39,11 +39,11 @@ export default function Register() {
     };
 
     return (
-        <AuthLayout title="Buat akun warga" description="Isi data diri Anda untuk mulai mengajukan surat secara mandiri.">
+        <AuthLayout title="Buat akun warga" description="Isi data diri Anda untuk mulai mengajukan surat secara mandiri">
             <Head title="Daftar" />
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-5">
-                    <p className="text-muted-foreground text-xs font-bold">Data diri</p>
+                    <p className="text-accent-ink text-[11px] font-medium">Data diri</p>
 
                     <div className="grid gap-2">
                         <Label htmlFor="name">Nama lengkap</Label>
@@ -133,7 +133,7 @@ export default function Register() {
                         <InputError message={errors.alamat} />
                     </div>
 
-                    <p className="text-muted-foreground mt-1 text-xs font-bold">Keamanan akun</p>
+                    <p className="text-accent-ink mt-1 text-[11px] font-medium">Keamanan akun</p>
 
                     <div className="grid gap-2">
                         <Label htmlFor="password">Kata sandi</Label>
@@ -177,7 +177,7 @@ export default function Register() {
 
                 <div className="text-muted-foreground text-center text-sm">
                     Sudah punya akun?{' '}
-                    <TextLink href={route('login')} className="font-semibold" tabIndex={9}>
+                    <TextLink href={route('login')} className="font-medium" tabIndex={9}>
                         Masuk
                     </TextLink>
                 </div>
