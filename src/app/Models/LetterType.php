@@ -23,6 +23,7 @@ class LetterType extends Model
         'kode',
         'nama',
         'sla_jam',
+        'dokumen_persyaratan',
         'is_active',
     ];
 
@@ -33,8 +34,24 @@ class LetterType extends Model
     {
         return [
             'sla_jam' => 'integer',
+            'dokumen_persyaratan' => 'array',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Return normalized required document labels for this letter type.
+     *
+     * @return list<string>
+     */
+    public function requiredDocuments(): array
+    {
+        $items = $this->dokumen_persyaratan ?? [];
+
+        return array_values(array_filter(
+            array_map(static fn (mixed $item): string => is_string($item) ? trim($item) : '', $items),
+            static fn (string $item): bool => $item !== '',
+        ));
     }
 
     /**

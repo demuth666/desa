@@ -16,6 +16,17 @@ abstract class LetterTypeRequest extends FormRequest
         if (is_string($this->input('kode'))) {
             $this->merge(['kode' => strtoupper(trim($this->input('kode')))]);
         }
+
+        $requirements = $this->input('dokumen_persyaratan');
+
+        if (is_array($requirements)) {
+            $this->merge([
+                'dokumen_persyaratan' => array_values(array_map(
+                    static fn (mixed $item): mixed => is_string($item) ? trim($item) : $item,
+                    $requirements,
+                )),
+            ]);
+        }
     }
 
     /**
@@ -40,6 +51,8 @@ abstract class LetterTypeRequest extends FormRequest
             ],
             'nama' => ['required', 'string', 'max:255'],
             'sla_jam' => ['required', 'integer', 'min:1'],
+            'dokumen_persyaratan' => ['nullable', 'array', 'max:15'],
+            'dokumen_persyaratan.*' => ['required', 'string', 'max:120', 'distinct:ignore_case'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }
@@ -61,6 +74,12 @@ abstract class LetterTypeRequest extends FormRequest
             'sla_jam.required' => 'Batas waktu layanan wajib diisi.',
             'sla_jam.integer' => 'Batas waktu layanan harus berupa angka bulat.',
             'sla_jam.min' => 'Batas waktu layanan minimal 1 jam.',
+            'dokumen_persyaratan.array' => 'Daftar dokumen persyaratan tidak valid.',
+            'dokumen_persyaratan.max' => 'Maksimal 15 dokumen persyaratan per jenis surat.',
+            'dokumen_persyaratan.*.required' => 'Nama dokumen persyaratan tidak boleh kosong.',
+            'dokumen_persyaratan.*.string' => 'Nama dokumen persyaratan harus berupa teks.',
+            'dokumen_persyaratan.*.max' => 'Nama dokumen persyaratan maksimal 120 karakter.',
+            'dokumen_persyaratan.*.distinct' => 'Nama dokumen persyaratan tidak boleh duplikat.',
             'is_active.boolean' => 'Status aktif tidak valid.',
         ];
     }

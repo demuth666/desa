@@ -13,18 +13,23 @@ use App\Http\Requests\ServiceRequest\ListServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\StoreManualServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\UpdateServiceRequestStatusRequest;
 use App\Models\LetterType;
+use App\Models\RequestDocument;
 use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\LikePattern;
 use App\Support\Nik;
+use App\Support\RequestDocuments;
 use App\Support\StatusLogEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ServiceRequestController extends Controller
 {
@@ -114,11 +119,12 @@ class ServiceRequestController extends Controller
         $letterTypes = LetterType::query()
             ->where('is_active', true)
             ->orderBy('nama')
-            ->get(['id', 'nama', 'sla_jam'])
+            ->get(['id', 'nama', 'sla_jam', 'dokumen_persyaratan'])
             ->map(fn (LetterType $letterType): array => [
                 'id' => $letterType->id,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
+                'dokumen_persyaratan' => $letterType->requiredDocuments(),
             ]);
 
         return Inertia::render('permohonan/create', [
@@ -148,6 +154,7 @@ class ServiceRequestController extends Controller
             noHpPemohon: $data['no_hp_pemohon'] ?? null,
             keterangan: $data['keterangan'],
             diterimaAt: isset($data['diterima_at']) ? CarbonImmutable::parse($data['diterima_at']) : null,
+            documents: RequestDocuments::extractUploads($request, $letterType),
         );
 
         return to_route('permohonan.index')
@@ -164,6 +171,7 @@ class ServiceRequestController extends Controller
         $serviceRequest->load([
             'letterType:id,nama',
             'officer:id,name',
+            'documents',
             'statusLogs' => fn ($query) => $query
                 ->with('changedBy:id,name')
                 ->orderBy('created_at')
@@ -205,11 +213,31 @@ class ServiceRequestController extends Controller
                         $serviceRequest->status->allowedTransitions(),
                     )
                     : [],
+                'documents' => $serviceRequest->documents
+                    ->map(fn (RequestDocument $document): array => RequestDocuments::present(
+                        $document,
+                        'permohonan.document.show',
+                        $serviceRequest,
+                    ))
+                    ->all(),
                 'timeline' => $serviceRequest->statusLogs
                     ->map(fn (RequestStatusLog $log): array => StatusLogEntry::from($log))
                     ->all(),
             ],
         ]);
+    }
+
+    /**
+     * Serve or download a supporting document for staff.
+     */
+    public function showDocument(
+        Request $request,
+        ServiceRequest $serviceRequest,
+        RequestDocument $document,
+    ): BinaryFileResponse|StreamedResponse {
+        Gate::authorize('view', $serviceRequest);
+
+        return RequestDocuments::serve($request, $serviceRequest, $document);
     }
 
     /**

@@ -1,7 +1,8 @@
+import { DocumentUploadSection } from '@/components/document-upload-section';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,20 +26,46 @@ interface PermohonanSayaCreateProps {
 interface SubmissionForm {
     jenis_surat_id: string;
     keterangan: string;
-    [key: string]: string;
+    dokumen: Record<string, File | null>;
+    [key: string]: string | Record<string, File | null>;
 }
 
 export default function PermohonanSayaCreate({ letterTypes, applicant }: PermohonanSayaCreateProps) {
-    const { data, setData, post, processing, errors } = useForm<SubmissionForm>({
+    const { data, setData, post, processing, errors, clearErrors, transform } = useForm<SubmissionForm>({
         jenis_surat_id: '',
         keterangan: '',
+        dokumen: {},
     });
 
     const selectedLetterType = letterTypes.find((letterType) => String(letterType.id) === data.jenis_surat_id);
+    const errorMap = errors as Record<string, string | undefined>;
+
+    const handleLetterTypeChange = (value: string) => {
+        setData((previous) => ({
+            ...previous,
+            jenis_surat_id: value,
+            dokumen: {},
+        }));
+        clearErrors();
+    };
+
+    const handleDocumentChange = (index: number, file: File | null) => {
+        setData('dokumen', {
+            ...data.dokumen,
+            [index]: file,
+        });
+        clearErrors(`dokumen.${index}` as keyof SubmissionForm);
+    };
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
-        post(route('permohonan-saya.store'));
+
+        transform((formData) => ({
+            ...formData,
+            dokumen: Object.fromEntries(Object.entries(formData.dokumen).filter(([, file]) => file instanceof File)),
+        }));
+
+        post(route('permohonan-saya.store'), { forceFormData: true });
     };
 
     return (
@@ -64,83 +91,95 @@ export default function PermohonanSayaCreate({ letterTypes, applicant }: Permoho
                 ) : (
                     <form onSubmit={submit}>
                         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Detail permohonan</CardTitle>
-                                    <CardDescription>Isian ini dipakai perangkat desa untuk memproses surat Anda.</CardDescription>
-                                </CardHeader>
+                            <div className="space-y-6">
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Detail permohonan</CardTitle>
+                                        <CardDescription>Isian ini dipakai perangkat desa untuk memproses surat Anda.</CardDescription>
+                                    </CardHeader>
 
-                                <CardContent className="space-y-6">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="jenis_surat_id">Jenis surat</Label>
-                                        <Select
-                                            value={data.jenis_surat_id || undefined}
-                                            onValueChange={(value) => setData('jenis_surat_id', value)}
-                                            disabled={processing}
-                                        >
-                                            <SelectTrigger
-                                                id="jenis_surat_id"
-                                                aria-invalid={errors.jenis_surat_id ? true : undefined}
-                                                aria-required="true"
+                                    <CardContent className="space-y-6">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="jenis_surat_id">Jenis surat</Label>
+                                            <Select
+                                                value={data.jenis_surat_id || undefined}
+                                                onValueChange={handleLetterTypeChange}
+                                                disabled={processing}
                                             >
-                                                <SelectValue placeholder="Pilih jenis surat" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {letterTypes.map((letterType) => (
-                                                    <SelectItem key={letterType.id} value={String(letterType.id)}>
-                                                        {letterType.nama}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        {selectedLetterType && (
-                                            <div className="bg-primary-soft/60 text-secondary-foreground mt-1 flex items-start gap-2.5 rounded-md p-3 text-sm leading-relaxed">
-                                                <Clock3 className="text-accent-ink mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                                                <span>
-                                                    Batas waktu layanan <strong className="font-semibold">{selectedLetterType.sla_jam} jam</strong>{' '}
-                                                    sejak permohonan diterima.
-                                                </span>
-                                            </div>
-                                        )}
-                                        <InputError message={errors.jenis_surat_id} />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="keterangan">Keperluan permohonan</Label>
-                                        <Textarea
-                                            id="keterangan"
-                                            value={data.keterangan}
-                                            onChange={(event) => setData('keterangan', event.target.value)}
-                                            disabled={processing}
-                                            required
-                                            maxLength={1000}
-                                            aria-invalid={errors.keterangan ? true : undefined}
-                                            placeholder="Contoh: Untuk keperluan pendaftaran sekolah anak."
-                                        />
-                                        <div className="flex flex-wrap items-start justify-between gap-2">
-                                            <p className="text-muted-foreground text-sm leading-relaxed">
-                                                Jelaskan singkat keperluan surat agar petugas bisa menyiapkan dengan tepat.
-                                            </p>
-                                            <span className="text-muted-foreground text-xs tabular-nums">{data.keterangan.length}/1000</span>
+                                                <SelectTrigger
+                                                    id="jenis_surat_id"
+                                                    aria-invalid={errors.jenis_surat_id ? true : undefined}
+                                                    aria-required="true"
+                                                >
+                                                    <SelectValue placeholder="Pilih jenis surat" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {letterTypes.map((letterType) => (
+                                                        <SelectItem key={letterType.id} value={String(letterType.id)}>
+                                                            {letterType.nama}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            {selectedLetterType && (
+                                                <div className="bg-primary-soft/60 text-secondary-foreground mt-1 flex items-start gap-2.5 rounded-md p-3 text-sm leading-relaxed">
+                                                    <Clock3 className="text-accent-ink mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                                    <span>
+                                                        Batas waktu layanan{' '}
+                                                        <strong className="font-semibold">{selectedLetterType.sla_jam} jam</strong> sejak permohonan
+                                                        diterima.
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <InputError message={errors.jenis_surat_id} />
                                         </div>
-                                        <InputError message={errors.keterangan} />
-                                    </div>
-                                </CardContent>
 
-                                <CardFooter className="border-border flex flex-col-reverse gap-2 border-t pt-6 sm:flex-row sm:justify-end">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="keterangan">Keperluan permohonan</Label>
+                                            <Textarea
+                                                id="keterangan"
+                                                value={data.keterangan}
+                                                onChange={(event) => setData('keterangan', event.target.value)}
+                                                disabled={processing}
+                                                required
+                                                maxLength={1000}
+                                                aria-invalid={errors.keterangan ? true : undefined}
+                                                placeholder="Contoh: Untuk keperluan pendaftaran sekolah anak."
+                                            />
+                                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                                <p className="text-muted-foreground text-sm leading-relaxed">
+                                                    Jelaskan singkat keperluan surat agar petugas bisa menyiapkan dengan tepat.
+                                                </p>
+                                                <span className="text-muted-foreground text-xs tabular-nums">{data.keterangan.length}/1000</span>
+                                            </div>
+                                            <InputError message={errors.keterangan} />
+                                        </div>
+                                    </CardContent>
+                                </Card>
+
+                                <DocumentUploadSection
+                                    requirements={selectedLetterType?.dokumen_persyaratan}
+                                    files={data.dokumen}
+                                    onChangeFile={handleDocumentChange}
+                                    errors={errorMap}
+                                    required
+                                    disabled={processing}
+                                />
+
+                                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                     <Button asChild variant="outline" className="w-full sm:w-auto">
                                         <Link href={route('permohonan-saya.index')}>Batal</Link>
                                     </Button>
                                     <Button type="submit" disabled={processing} className="w-full sm:w-auto">
                                         {processing ? (
-                                            <LoaderCircle className="size-4 animate-spin" />
+                                            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                                         ) : (
                                             <Send className="size-4" aria-hidden="true" />
                                         )}
                                         Kirim permohonan
                                     </Button>
-                                </CardFooter>
-                            </Card>
+                                </div>
+                            </div>
 
                             <aside className="flex flex-col gap-4">
                                 <Card>

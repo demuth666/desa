@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 import { type LetterType } from './types';
 
@@ -14,13 +14,49 @@ interface LetterTypeFormDialogProps {
     onClose: () => void;
 }
 
+interface LetterTypeFormData {
+    kode: string;
+    nama: string;
+    sla_jam: string;
+    dokumen_persyaratan: string[];
+    is_active: boolean;
+    [key: string]: string | string[] | boolean;
+}
+
+const MAX_REQUIREMENTS = 15;
+
 export function LetterTypeFormDialog({ letterType, onClose }: LetterTypeFormDialogProps) {
-    const { data, setData, post, put, processing, errors } = useForm({
+    const { data, setData, post, put, processing, errors } = useForm<LetterTypeFormData>({
         kode: letterType?.kode ?? '',
         nama: letterType?.nama ?? '',
         sla_jam: letterType ? String(letterType.sla_jam) : '',
+        dokumen_persyaratan: letterType?.dokumen_persyaratan ?? [],
         is_active: letterType?.is_active ?? true,
     });
+
+    const errorMap = errors as Record<string, string | undefined>;
+
+    const addRequirement = () => {
+        if (data.dokumen_persyaratan.length >= MAX_REQUIREMENTS) {
+            return;
+        }
+
+        setData('dokumen_persyaratan', [...data.dokumen_persyaratan, '']);
+    };
+
+    const updateRequirement = (index: number, value: string) => {
+        setData(
+            'dokumen_persyaratan',
+            data.dokumen_persyaratan.map((item, itemIndex) => (itemIndex === index ? value : item)),
+        );
+    };
+
+    const removeRequirement = (index: number) => {
+        setData(
+            'dokumen_persyaratan',
+            data.dokumen_persyaratan.filter((_, itemIndex) => itemIndex !== index),
+        );
+    };
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -105,6 +141,68 @@ export function LetterTypeFormDialog({ letterType, onClose }: LetterTypeFormDial
                         </div>
                         <p className="text-muted-foreground text-sm">Dihitung dalam jam kalender. Isi minimal 1 jam.</p>
                         <InputError message={errors.sla_jam} />
+                    </div>
+
+                    <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <Label>Dokumen persyaratan</Label>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={addRequirement}
+                                disabled={processing || data.dokumen_persyaratan.length >= MAX_REQUIREMENTS}
+                            >
+                                <Plus className="size-4" aria-hidden="true" />
+                                Tambah dokumen
+                            </Button>
+                        </div>
+
+                        {data.dokumen_persyaratan.length === 0 ? (
+                            <p className="border-border bg-muted/40 text-muted-foreground rounded-md border p-3.5 text-sm leading-relaxed">
+                                Belum ada dokumen persyaratan. Tambahkan jika warga perlu mengunggah berkas saat mengajukan surat ini.
+                            </p>
+                        ) : (
+                            <div className="space-y-2.5">
+                                {data.dokumen_persyaratan.map((requirement, index) => {
+                                    const itemError = errorMap[`dokumen_persyaratan.${index}`];
+
+                                    return (
+                                        <div key={index} className="space-y-1.5">
+                                            <div className="flex items-center gap-2">
+                                                <Input
+                                                    value={requirement}
+                                                    onChange={(event) => updateRequirement(index, event.target.value)}
+                                                    disabled={processing}
+                                                    required
+                                                    maxLength={120}
+                                                    aria-label={`Dokumen persyaratan ${index + 1}`}
+                                                    aria-invalid={itemError ? true : undefined}
+                                                    placeholder="Contoh: Fotokopi KTP"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => removeRequirement(index)}
+                                                    disabled={processing}
+                                                    aria-label={`Hapus dokumen persyaratan ${index + 1}`}
+                                                    className="text-muted-foreground hover:bg-terlambat-bg hover:text-terlambat-fg shrink-0"
+                                                >
+                                                    <Trash2 className="size-4" aria-hidden="true" />
+                                                </Button>
+                                            </div>
+                                            <InputError message={itemError} />
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        <p className="text-muted-foreground text-sm leading-relaxed">
+                            Warga wajib mengunggah dokumen ini saat mengajukan surat secara mandiri. Untuk input manual petugas bersifat opsional.
+                        </p>
+                        <InputError message={errors.dokumen_persyaratan} />
                     </div>
 
                     <div className="border-border bg-muted/40 flex items-start gap-3 rounded-md border p-4">

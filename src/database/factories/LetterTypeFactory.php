@@ -21,6 +21,7 @@ class LetterTypeFactory extends Factory
             'kode' => strtoupper(fake()->unique()->lexify('???-###')),
             'nama' => 'Surat '.fake()->words(3, true),
             'sla_jam' => fake()->randomElement([24, 48, 72]),
+            'dokumen_persyaratan' => [],
             'is_active' => true,
         ];
     }

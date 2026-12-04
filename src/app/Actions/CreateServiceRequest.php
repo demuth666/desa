@@ -13,7 +13,12 @@ use App\Support\ServiceRequestRules;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
 
 class CreateServiceRequest
 {
@@ -25,6 +30,8 @@ class CreateServiceRequest
      * The request number follows SD-YYYYMMDD-0001 and is sequential per
      * received date. due_at is snapshotted from the letter type SLA at
      * creation time, so later SLA changes never affect existing requests.
+     *
+     * @param  list<array{nama_dokumen: string, file: UploadedFile}>  $documents
      */
     public function handle(
         LetterType $letterType,
@@ -36,6 +43,7 @@ class CreateServiceRequest
         ?string $keterangan = null,
         ?User $requester = null,
         ?DateTimeInterface $diterimaAt = null,
+        array $documents = [],
     ): ServiceRequest {
         $receivedAt = $diterimaAt === null
             ? CarbonImmutable::now()
@@ -48,6 +56,7 @@ class CreateServiceRequest
         // loser allocate the next available number instead of failing.
         do {
             $attempt++;
+            $storedPaths = [];
 
             try {
                 return DB::transaction(function () use (
@@ -60,6 +69,8 @@ class CreateServiceRequest
                     $keterangan,
                     $requester,
                     $receivedAt,
+                    $documents,
+                    &$storedPaths,
                 ): ServiceRequest {
                     $serviceRequest = ServiceRequest::query()->create([
                         'nomor' => $this->nextNumber($receivedAt),
@@ -85,14 +96,52 @@ class CreateServiceRequest
                     $initialLog->created_at = $receivedAt;
                     $initialLog->save();
 
+                    foreach ($documents as $document) {
+                        $file = $document['file'];
+                        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'bin');
+                        $filename = Str::uuid()->toString().'.'.$extension;
+                        $path = $file->storeAs('permohonan/'.$serviceRequest->id, $filename, 'local');
+
+                        if ($path === false) {
+                            throw new RuntimeException('Berkas persyaratan gagal disimpan.');
+                        }
+
+                        $storedPaths[] = $path;
+
+                        $originalName = basename($file->getClientOriginalName());
+
+                        $serviceRequest->documents()->create([
+                            'nama_dokumen' => Str::limit($document['nama_dokumen'], 150, ''),
+                            'nama_file' => $originalName !== '' ? Str::limit($originalName, 255, '') : $filename,
+                            'path' => $path,
+                            'mime_type' => $file->getMimeType() ?? $file->getClientMimeType() ?? 'application/octet-stream',
+                            'ukuran_byte' => $file->getSize() ?: 0,
+                        ]);
+                    }
+
                     return $serviceRequest;
                 });
             } catch (UniqueConstraintViolationException $exception) {
+                $this->cleanupStoredFiles($storedPaths);
+
                 if ($attempt >= self::MAX_NUMBER_ATTEMPTS) {
                     throw $exception;
                 }
+            } catch (Throwable $exception) {
+                $this->cleanupStoredFiles($storedPaths);
+                throw $exception;
             }
         } while (true);
+    }
+
+    /**
+     * @param  list<string>  $paths
+     */
+    private function cleanupStoredFiles(array $paths): void
+    {
+        if ($paths !== []) {
+            Storage::disk('local')->delete($paths);
+        }
     }
 
     private function nextNumber(CarbonImmutable $receivedAt): string

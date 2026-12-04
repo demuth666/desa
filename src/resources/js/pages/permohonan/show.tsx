@@ -1,5 +1,6 @@
 import { InfoItem } from '@/components/info-item';
 import { PageHeader } from '@/components/page-header';
+import { RequestDocumentsCard } from '@/components/request-documents-card';
 import { StatusBadge } from '@/components/status-badge';
 import { StatusTimeline } from '@/components/status-timeline';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -115,6 +116,8 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                                 </dl>
                             </CardContent>
                         </Card>
+
+                        <RequestDocumentsCard documents={request.documents} />
 
                         {request.can_update_status && request.valid_transitions.length > 0 && (
                             <Card>

@@ -1,3 +1,4 @@
+import { DocumentUploadSection } from '@/components/document-upload-section';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -30,20 +31,40 @@ interface ManualRequestForm {
     jenis_surat_id: string;
     keterangan: string;
     diterima_at: string;
-    [key: string]: string;
+    dokumen: Record<string, File | null>;
+    [key: string]: string | Record<string, File | null>;
 }
 
 export default function PermohonanCreate({ letterTypes, defaultDiterimaAt }: PermohonanCreateProps) {
-    const { data, setData, post, processing, errors, transform } = useForm<ManualRequestForm>({
+    const { data, setData, post, processing, errors, clearErrors, transform } = useForm<ManualRequestForm>({
         nama_pemohon: '',
         nik_pemohon: '',
         no_hp_pemohon: '',
         jenis_surat_id: '',
         keterangan: '',
         diterima_at: defaultDiterimaAt,
+        dokumen: {},
     });
 
     const selectedLetterType = letterTypes.find((letterType) => String(letterType.id) === data.jenis_surat_id);
+    const errorMap = errors as Record<string, string | undefined>;
+
+    const handleLetterTypeChange = (value: string) => {
+        setData((previous) => ({
+            ...previous,
+            jenis_surat_id: value,
+            dokumen: {},
+        }));
+        clearErrors();
+    };
+
+    const handleDocumentChange = (index: number, file: File | null) => {
+        setData('dokumen', {
+            ...data.dokumen,
+            [index]: file,
+        });
+        clearErrors(`dokumen.${index}` as keyof ManualRequestForm);
+    };
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -53,9 +74,10 @@ export default function PermohonanCreate({ letterTypes, defaultDiterimaAt }: Per
         transform((formData) => ({
             ...formData,
             diterima_at: formData.diterima_at === defaultDiterimaAt ? '' : formData.diterima_at,
+            dokumen: Object.fromEntries(Object.entries(formData.dokumen).filter(([, file]) => file instanceof File)),
         }));
 
-        post(route('permohonan.store'));
+        post(route('permohonan.store'), { forceFormData: true });
     };
 
     return (
@@ -154,7 +176,7 @@ export default function PermohonanCreate({ letterTypes, defaultDiterimaAt }: Per
                                             <Label htmlFor="jenis_surat_id">Jenis surat</Label>
                                             <Select
                                                 value={data.jenis_surat_id || undefined}
-                                                onValueChange={(value) => setData('jenis_surat_id', value)}
+                                                onValueChange={handleLetterTypeChange}
                                                 disabled={processing}
                                             >
                                                 <SelectTrigger
@@ -223,6 +245,15 @@ export default function PermohonanCreate({ letterTypes, defaultDiterimaAt }: Per
                                         </div>
                                     </CardContent>
                                 </Card>
+
+                                <DocumentUploadSection
+                                    requirements={selectedLetterType?.dokumen_persyaratan}
+                                    files={data.dokumen}
+                                    onChangeFile={handleDocumentChange}
+                                    errors={errorMap}
+                                    required={false}
+                                    disabled={processing}
+                                />
 
                                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                     <Button asChild variant="outline" className="w-full sm:w-auto">

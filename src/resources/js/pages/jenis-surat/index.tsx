@@ -103,11 +103,12 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                     ) : (
                         <>
                             <div className="hidden min-[1440px]:block">
-                                <Table className="min-w-[840px]">
+                                <Table className="min-w-[960px]">
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Nama surat</TableHead>
                                             <TableHead>Batas waktu</TableHead>
+                                            <TableHead>Persyaratan</TableHead>
                                             <TableHead>Pemakaian</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead className="text-right">Aksi</TableHead>
@@ -125,6 +126,9 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="tabular-nums">{letterType.sla_jam} jam</TableCell>
+                                                <TableCell>
+                                                    <RequirementsSummary documents={letterType.dokumen_persyaratan} />
+                                                </TableCell>
                                                 <TableCell>
                                                     <UsageLabel count={letterType.permohonan_count} />
                                                 </TableCell>
@@ -166,6 +170,12 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                                                 <dt className="text-muted-foreground text-xs">Pemakaian</dt>
                                                 <dd className="mt-0.5 font-medium">
                                                     <UsageLabel count={letterType.permohonan_count} />
+                                                </dd>
+                                            </div>
+                                            <div className="col-span-2">
+                                                <dt className="text-muted-foreground text-xs">Dokumen persyaratan</dt>
+                                                <dd className="mt-0.5 font-medium">
+                                                    <RequirementsSummary documents={letterType.dokumen_persyaratan} />
                                                 </dd>
                                             </div>
                                         </dl>
@@ -212,6 +222,19 @@ function UsageLabel({ count }: { count: number }) {
     }
 
     return <span className="tabular-nums">{count} permohonan</span>;
+}
+
+function RequirementsSummary({ documents }: { documents: string[] }) {
+    if (documents.length === 0) {
+        return <span className="text-muted-foreground">Tidak ada</span>;
+    }
+
+    return (
+        <div className="max-w-xs space-y-0.5" title={documents.join(', ')}>
+            <span className="tabular-nums">{documents.length} dokumen</span>
+            <p className="text-muted-foreground truncate text-xs font-normal">{documents.join(', ')}</p>
+        </div>
+    );
 }
 
 interface LetterTypeActionsProps {

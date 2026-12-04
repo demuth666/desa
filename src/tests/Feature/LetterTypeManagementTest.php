@@ -239,3 +239,63 @@ it('forbids non-admin roles from managing letter types', function (UserRole $rol
     'kepala desa' => [UserRole::KepalaDesa],
     'warga' => [UserRole::Warga],
 ]);
+
+it('lets the admin configure and update required documents for a letter type', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->post(route('jenis-surat.store'), [
+            'kode' => 'SKTM_BARU',
+            'nama' => 'Surat Keterangan Tidak Mampu',
+            'sla_jam' => 48,
+            'dokumen_persyaratan' => ['  KTP  ', 'Kartu Keluarga (KK)', 'Surat Pengantar RT/RW'],
+        ])
+        ->assertRedirect(route('jenis-surat.index'));
+
+    $letterType = LetterType::query()->where('kode', 'SKTM_BARU')->sole();
+
+    expect($letterType->requiredDocuments())->toBe([
+        'KTP',
+        'Kartu Keluarga (KK)',
+        'Surat Pengantar RT/RW',
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('jenis-surat.update', $letterType), [
+            'kode' => 'SKTM_BARU',
+            'nama' => 'Surat Keterangan Tidak Mampu',
+            'sla_jam' => 48,
+            'dokumen_persyaratan' => ['KTP', 'Surat Pernyataan'],
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('jenis-surat.index'));
+
+    expect($letterType->refresh()->requiredDocuments())->toBe([
+        'KTP',
+        'Surat Pernyataan',
+    ]);
+});
+
+it('rejects empty or duplicate required document labels', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->post(route('jenis-surat.store'), [
+            'kode' => 'SYARAT_KOSONG',
+            'nama' => 'Surat Uji',
+            'sla_jam' => 24,
+            'dokumen_persyaratan' => ['KTP', '   '],
+        ])
+        ->assertSessionHasErrors(['dokumen_persyaratan.1']);
+
+    $this->actingAs($admin)
+        ->post(route('jenis-surat.store'), [
+            'kode' => 'SYARAT_DUPLIKAT',
+            'nama' => 'Surat Uji',
+            'sla_jam' => 24,
+            'dokumen_persyaratan' => ['KTP', 'ktp'],
+        ])
+        ->assertSessionHasErrors(['dokumen_persyaratan.1']);
+
+    $this->assertDatabaseCount('jenis_surat', 0);
+});

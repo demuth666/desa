@@ -83,6 +83,7 @@ it('seeds the twelve letter types with their initial SLA', function (): void {
 
         expect($letterType?->nama)->toBe($nama)
             ->and($letterType?->sla_jam)->toBe($slaJam)
+            ->and($letterType?->requiredDocuments())->not->toBeEmpty()
             ->and($letterType?->is_active)->toBeTrue();
     }
 });

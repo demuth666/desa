@@ -36,6 +36,7 @@ class LetterTypeController extends Controller
                 'kode' => $letterType->kode,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
+                'dokumen_persyaratan' => $letterType->requiredDocuments(),
                 'is_active' => $letterType->is_active,
                 'permohonan_count' => $letterType->service_requests_count,
             ]);
@@ -51,6 +52,7 @@ class LetterTypeController extends Controller
     public function store(StoreLetterTypeRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $data['dokumen_persyaratan'] = array_values($data['dokumen_persyaratan'] ?? []);
         $data['is_active'] = $request->boolean('is_active', true);
 
         LetterType::query()->create($data);
@@ -64,6 +66,7 @@ class LetterTypeController extends Controller
     public function update(UpdateLetterTypeRequest $request, LetterType $letterType): RedirectResponse
     {
         $data = $request->validated();
+        $data['dokumen_persyaratan'] = array_values($data['dokumen_persyaratan'] ?? []);
         $data['is_active'] = $request->boolean('is_active', $letterType->is_active);
 
         $letterType->update($data);

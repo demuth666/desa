@@ -10,6 +10,7 @@ use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use DateTimeInterface;
+use Illuminate\Http\UploadedFile;
 
 class CreateManualServiceRequest
 {
@@ -20,6 +21,8 @@ class CreateManualServiceRequest
      *
      * When the NIK belongs to a resident account the request is linked to that
      * account, so the resident can follow it from their own request list.
+     *
+     * @param  list<array{nama_dokumen: string, file: UploadedFile}>  $documents
      */
     public function handle(
         User $actor,
@@ -29,6 +32,7 @@ class CreateManualServiceRequest
         ?string $noHpPemohon = null,
         ?string $keterangan = null,
         ?DateTimeInterface $diterimaAt = null,
+        array $documents = [],
     ): ServiceRequest {
         $resident = User::query()
             ->where('role', UserRole::Warga->value)
@@ -45,6 +49,7 @@ class CreateManualServiceRequest
             keterangan: $keterangan,
             requester: $resident,
             diterimaAt: $diterimaAt,
+            documents: $documents,
         );
     }
 }

@@ -9,16 +9,20 @@ use App\Actions\CreateServiceRequest;
 use App\Enums\RequestSource;
 use App\Http\Requests\ServiceRequest\StoreOwnServiceRequestRequest;
 use App\Models\LetterType;
+use App\Models\RequestDocument;
 use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Nik;
+use App\Support\RequestDocuments;
 use App\Support\StatusLogEntry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OwnServiceRequestController extends Controller
 {
@@ -84,11 +88,12 @@ class OwnServiceRequestController extends Controller
         $letterTypes = LetterType::query()
             ->where('is_active', true)
             ->orderBy('nama')
-            ->get(['id', 'nama', 'sla_jam'])
+            ->get(['id', 'nama', 'sla_jam', 'dokumen_persyaratan'])
             ->map(fn (LetterType $letterType): array => [
                 'id' => $letterType->id,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
+                'dokumen_persyaratan' => $letterType->requiredDocuments(),
             ]);
 
         return Inertia::render('permohonan-saya/create', [
@@ -123,6 +128,7 @@ class OwnServiceRequestController extends Controller
             noHpPemohon: $user->no_hp,
             keterangan: $data['keterangan'],
             requester: $user,
+            documents: RequestDocuments::extractUploads($request, $letterType),
         );
 
         return to_route('permohonan-saya.show', $serviceRequest)
@@ -140,6 +146,7 @@ class OwnServiceRequestController extends Controller
             'letterType:id,nama',
             'officer:id,name',
             'satisfactionSurvey',
+            'documents',
             'statusLogs' => fn ($query) => $query
                 ->with('changedBy:id,name')
                 ->orderBy('created_at')
@@ -178,11 +185,31 @@ class OwnServiceRequestController extends Controller
                     'komentar' => $survey->komentar,
                     'created_at' => $survey->created_at?->toIso8601String(),
                 ],
+                'documents' => $serviceRequest->documents
+                    ->map(fn (RequestDocument $document): array => RequestDocuments::present(
+                        $document,
+                        'permohonan-saya.document.show',
+                        $serviceRequest,
+                    ))
+                    ->all(),
                 'timeline' => $serviceRequest->statusLogs
                     ->map(fn (RequestStatusLog $log): array => StatusLogEntry::from($log))
                     ->all(),
             ],
         ]);
+    }
+
+    /**
+     * Serve or download a supporting document for the resident's own request.
+     */
+    public function showDocument(
+        Request $request,
+        ServiceRequest $serviceRequest,
+        RequestDocument $document,
+    ): BinaryFileResponse|StreamedResponse {
+        Gate::authorize('view', $serviceRequest);
+
+        return RequestDocuments::serve($request, $serviceRequest, $document);
     }
 
     /**

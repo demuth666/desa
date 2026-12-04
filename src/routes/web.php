@@ -24,6 +24,9 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
     Route::get('permohonan/{serviceRequest}', [ServiceRequestController::class, 'show'])
         ->whereNumber('serviceRequest')
         ->name('permohonan.show');
+    Route::get('permohonan/{serviceRequest}/dokumen/{document}', [ServiceRequestController::class, 'showDocument'])
+        ->whereNumber(['serviceRequest', 'document'])
+        ->name('permohonan.document.show');
 
     Route::get('rekap', [ReportController::class, 'index'])->name('rekap.index');
     Route::get('rekap/ekspor', [ReportController::class, 'export'])->name('rekap.export');
@@ -52,6 +55,9 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::get('permohonan-saya/{serviceRequest}', [OwnServiceRequestController::class, 'show'])
         ->whereNumber('serviceRequest')
         ->name('permohonan-saya.show');
+    Route::get('permohonan-saya/{serviceRequest}/dokumen/{document}', [OwnServiceRequestController::class, 'showDocument'])
+        ->whereNumber(['serviceRequest', 'document'])
+        ->name('permohonan-saya.document.show');
     Route::patch('permohonan-saya/{serviceRequest}/batalkan', [OwnServiceRequestController::class, 'cancel'])
         ->whereNumber('serviceRequest')
         ->name('permohonan-saya.cancel');

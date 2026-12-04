@@ -1,3 +1,4 @@
+import type { RequestDocumentItem } from '@/components/request-documents-card';
 import type { ServiceRequestStatus } from '@/components/status-badge';
 import type { StatusTimelineEntry } from '@/components/status-timeline';
 
@@ -36,6 +37,7 @@ export interface LetterTypeOption {
     id: number;
     nama: string;
     sla_jam: number;
+    dokumen_persyaratan: string[];
 }
 
 export interface ApplicantProfile {
@@ -75,5 +77,6 @@ export interface OwnRequestDetail {
     can_cancel: boolean;
     can_fill_survey: boolean;
     survey: SurveySummary | null;
+    documents: RequestDocumentItem[];
     timeline: TimelineEntry[];
 }

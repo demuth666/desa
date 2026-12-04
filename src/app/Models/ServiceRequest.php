@@ -90,6 +90,14 @@ class ServiceRequest extends Model
     }
 
     /**
+     * @return HasMany<RequestDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(RequestDocument::class, 'permohonan_id')->orderBy('id');
+    }
+
+    /**
      * @return HasOne<SatisfactionSurvey, $this>
      */
     public function satisfactionSurvey(): HasOne

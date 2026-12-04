@@ -22,13 +22,17 @@ it('creates the tables and columns required by the PRD', function (string $table
         'is_active', 'created_at', 'updated_at',
     ]],
     'jenis surat' => ['jenis_surat', [
-        'id', 'kode', 'nama', 'sla_jam', 'is_active', 'created_at', 'updated_at',
+        'id', 'kode', 'nama', 'sla_jam', 'dokumen_persyaratan', 'is_active', 'created_at', 'updated_at',
     ]],
     'permohonan' => ['permohonan', [
         'id', 'nomor', 'user_id', 'nama_pemohon', 'nik_pemohon', 'no_hp_pemohon',
         'jenis_surat_id', 'keterangan', 'status', 'sumber', 'petugas_id',
         'diterima_at', 'diproses_at', 'selesai_at', 'due_at', 'catatan',
         'created_at', 'updated_at', 'deleted_at',
+    ]],
+    'permohonan dokumen' => ['permohonan_dokumen', [
+        'id', 'permohonan_id', 'nama_dokumen', 'nama_file', 'path',
+        'mime_type', 'ukuran_byte', 'created_at', 'updated_at',
     ]],
     'permohonan status logs' => ['permohonan_status_logs', [
         'id', 'permohonan_id', 'status_dari', 'status_ke', 'diubah_oleh',

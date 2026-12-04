@@ -1,3 +1,4 @@
+import type { RequestDocumentItem } from '@/components/request-documents-card';
 import type { ServiceRequestStatus } from '@/components/status-badge';
 import type { StatusTimelineEntry } from '@/components/status-timeline';
 
@@ -29,6 +30,7 @@ export interface LetterTypeOption {
     id: number;
     nama: string;
     sla_jam: number;
+    dokumen_persyaratan: string[];
 }
 
 export interface StaffRequestSummary {
@@ -77,5 +79,6 @@ export interface StaffRequestDetail {
     petugas: string | null;
     can_update_status: boolean;
     valid_transitions: TransitionTarget[];
+    documents: RequestDocumentItem[];
     timeline: StatusTimelineEntry[];
 }
