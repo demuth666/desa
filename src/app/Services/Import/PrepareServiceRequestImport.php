@@ -223,7 +223,8 @@ final class PrepareServiceRequestImport
         } else {
             $status = RequestStatus::tryFrom(mb_strtolower($statusRaw));
 
-            if ($status === null) {
+            if ($status === null || $status === RequestStatus::PerluRevisi) {
+                $status = null;
                 $errors[] = 'Status "'.$statusRaw.'" tidak dikenal. Gunakan salah satu: '.$this->statusList().'.';
             }
         }
@@ -415,7 +416,13 @@ final class PrepareServiceRequestImport
     {
         return implode(', ', array_map(
             static fn (RequestStatus $status): string => $status->value,
-            RequestStatus::cases(),
+            [
+                RequestStatus::Diterima,
+                RequestStatus::Diproses,
+                RequestStatus::Selesai,
+                RequestStatus::Ditolak,
+                RequestStatus::Dibatalkan,
+            ],
         ));
     }
 

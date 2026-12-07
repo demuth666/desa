@@ -36,6 +36,11 @@ it('seeds the default staff accounts', function (): void {
         ->toBe(UserRole::PerangkatDesa)
         ->and($users->firstWhere('email', 'perangkat2@simpel-desa.test')?->role)
         ->toBe(UserRole::PerangkatDesa);
+
+    expect(User::query()->where('email', 'bidang-umum@simpel-desa.test')->first()?->role)
+        ->toBe(UserRole::BidangUmum)
+        ->and(User::query()->where('role', UserRole::AdminBidang)->count())
+        ->toBe(3);
 });
 
 it('seeds demo resident accounts with fictional identities', function (): void {

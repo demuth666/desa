@@ -4,9 +4,25 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+@font-face {
+    font-family: 'Satoshi';
+    src: url('/fonts/satoshi/Satoshi-Variable.woff2') format('woff2');
+    font-weight: 300 900;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Satoshi';
+    src: url('/fonts/satoshi/Satoshi-VariableItalic.woff2') format('woff2');
+    font-weight: 300 900;
+    font-display: swap;
+    font-style: italic;
+}
+
 @theme {
-    --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+    --font-sans: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
 
     --radius-lg: 1.25rem;
     --radius-md: 0.625rem;
@@ -64,6 +80,10 @@
     --color-dibatalkan-bg: var(--dibatalkan-bg);
     --color-dibatalkan-fg: var(--dibatalkan-fg);
     --color-dibatalkan-dot: var(--dibatalkan-dot);
+
+    --color-perlu-revisi-bg: var(--perlu-revisi-bg);
+    --color-perlu-revisi-fg: var(--perlu-revisi-fg);
+    --color-perlu-revisi-dot: var(--perlu-revisi-dot);
 
     --color-terlambat-bg: var(--terlambat-bg);
     --color-terlambat-fg: var(--terlambat-fg);
@@ -159,6 +179,9 @@
     --dibatalkan-bg: #ecede8;
     --dibatalkan-fg: #55504a;
     --dibatalkan-dot: #938c7f;
+    --perlu-revisi-bg: #f7eed9;
+    --perlu-revisi-fg: #76581f;
+    --perlu-revisi-dot: #b18a3b;
     --terlambat-bg: #f0ecea;
     --terlambat-fg: #8a372f;
     --terlambat-dot: #b25449;

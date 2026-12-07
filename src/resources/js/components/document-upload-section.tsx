@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { FileText, Image as ImageIcon, Upload, X } from 'lucide-react';
+import { CheckCircle2, FileText, Image as ImageIcon, Upload, X } from 'lucide-react';
 
 interface DocumentUploadSectionProps {
     requirements: string[] | undefined;
@@ -12,18 +12,27 @@ interface DocumentUploadSectionProps {
     errors: Record<string, string | undefined>;
     required: boolean;
     disabled?: boolean;
+    profileMatchedIndices?: Record<number, string>;
 }
 
 const ACCEPTED_MIME_TYPES = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 
-export function DocumentUploadSection({ requirements, files, onChangeFile, errors, required, disabled = false }: DocumentUploadSectionProps) {
+export function DocumentUploadSection({
+    requirements,
+    files,
+    onChangeFile,
+    errors,
+    required,
+    disabled = false,
+    profileMatchedIndices = {},
+}: DocumentUploadSectionProps) {
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Dokumen persyaratan</CardTitle>
                 <CardDescription>
                     {required
-                        ? 'Unggah seluruh berkas persyaratan dalam format PDF, JPG, JPEG, atau PNG (maksimal 2 MB per berkas).'
+                        ? 'Unggah berkas persyaratan dalam format PDF, JPG, JPEG, atau PNG (maksimal 2 MB per berkas). Berkas yang sudah tersimpan di profil terlampir otomatis.'
                         : 'Unggah hasil pindai berkas persyaratan jika tersedia (format PDF, JPG, JPEG, atau PNG, maksimal 2 MB per berkas). Boleh dikosongkan bila berkas fisik langsung diperiksa di tempat.'}
                 </CardDescription>
             </CardHeader>
@@ -41,6 +50,8 @@ export function DocumentUploadSection({ requirements, files, onChangeFile, error
                     <div className="space-y-3">
                         {requirements.map((label, index) => {
                             const selectedFile = files[index] ?? null;
+                            const profileLabel = profileMatchedIndices[index];
+                            const isSatisfiedByProfile = Boolean(profileLabel) && !selectedFile;
                             const fieldError = errors[`dokumen.${index}`];
                             const inputId = `dokumen-${index}`;
                             const isImage = selectedFile?.type.startsWith('image/') ?? false;
@@ -58,9 +69,16 @@ export function DocumentUploadSection({ requirements, files, onChangeFile, error
                                                 <label htmlFor={inputId} className="text-foreground text-sm font-medium">
                                                     {label}
                                                 </label>
-                                                <span className={cn('text-xs font-medium', required ? 'text-accent-ink' : 'text-muted-foreground')}>
-                                                    {required ? 'Wajib' : 'Opsional'}
-                                                </span>
+                                                {isSatisfiedByProfile ? (
+                                                    <span className="bg-selesai-bg text-selesai-fg inline-flex h-5 items-center gap-1 rounded-full px-2 text-[11px] font-medium">
+                                                        <CheckCircle2 className="size-3" aria-hidden="true" />
+                                                        Dari profil ({profileLabel})
+                                                    </span>
+                                                ) : (
+                                                    <span className={cn('text-xs font-medium', required ? 'text-accent-ink' : 'text-muted-foreground')}>
+                                                        {required ? 'Wajib' : 'Opsional'}
+                                                    </span>
+                                                )}
                                             </div>
 
                                             {selectedFile ? (
@@ -73,6 +91,10 @@ export function DocumentUploadSection({ requirements, files, onChangeFile, error
                                                     <span className="text-foreground truncate font-medium">{selectedFile.name}</span>
                                                     <span className="shrink-0 tabular-nums">({formatFileSize(selectedFile.size)})</span>
                                                 </div>
+                                            ) : isSatisfiedByProfile ? (
+                                                <p className="text-muted-foreground text-xs">
+                                                    Berkas profil akan dilampirkan otomatis. Pilih berkas lain bila ingin mengganti khusus untuk surat ini.
+                                                </p>
                                             ) : (
                                                 <p className="text-muted-foreground text-xs">PDF, JPG, JPEG, atau PNG · Maks. 2 MB</p>
                                             )}
@@ -95,13 +117,13 @@ export function DocumentUploadSection({ requirements, files, onChangeFile, error
                                             <Button
                                                 asChild
                                                 type="button"
-                                                variant={selectedFile ? 'outline' : 'secondary'}
+                                                variant={selectedFile || isSatisfiedByProfile ? 'outline' : 'secondary'}
                                                 size="sm"
                                                 className={cn('h-11 sm:h-9', disabled && 'pointer-events-none opacity-50')}
                                             >
                                                 <label htmlFor={inputId} className="cursor-pointer">
                                                     <Upload className="size-4" aria-hidden="true" />
-                                                    {selectedFile ? 'Ganti berkas' : 'Pilih berkas'}
+                                                    {selectedFile || isSatisfiedByProfile ? 'Ganti berkas' : 'Pilih berkas'}
                                                 </label>
                                             </Button>
 

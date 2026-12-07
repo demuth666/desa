@@ -11,7 +11,7 @@ Ciri gaya yang diterapkan:
 - Kartu besar dengan sudut membulat 20 px dan garis tipis.
 - Tombol dan badge berbentuk pil; navigasi memakai sudut 10 px agar tidak semuanya pil.
 - Ruang lega, satu fokus utama per layar, dan satu momen visual yang kaya.
-- Judul besar memakai Fraunces (serif), teks antarmuka memakai Public Sans.
+- Judul dan teks antarmuka memakai **Satoshi**.
 - Aksen periwinkle hanya untuk detail kecil seperti cap, garis judul, dan angka penting.
 
 **Palet sengaja berbeda dari Ko-fi** (biru cerah dan koral). SIMPEL-DESA memakai navy indigo, netral sejuk, dan periwinkle.
@@ -31,7 +31,7 @@ Aturan halaman welcome:
 - Satu momen visual kaya: lembar surat netral dengan nomor permohonan dan cap registrasi periwinkle di dalam panel navy pada hero.
 - Garis hairline 1 px, kartu radius 20 px, panel navy radius 24 px, dan lembar surat radius 6 px.
 - Bayangan hanya pada lembar surat, netral dan lembut. Tanpa bayangan offset, gradien, glow, atau garis 3–4 px.
-- Judul hero dan judul bagian memakai Fraunces bobot 500; teks antarmuka memakai Public Sans 400–600.
+- Judul hero, judul bagian, dan teks antarmuka memakai Satoshi bobot 400–600 (judul bobot 500).
 - Aksen periwinkle hanya untuk cap registrasi, titik status pada contoh slip, dan cincin fokus. Jangan memakai periwinkle sebagai latar atau teks berulang.
 - Cincin fokus memakai `landing-accent` penuh agar tetap terlihat di atas latar terang.
 - Badge status pada contoh slip memakai palet landing: latar `landing-soft` 50%, teks `landing-deep`, titik `landing-accent`. Halaman aplikasi tetap memakai warna status di bagian 2.
@@ -136,15 +136,14 @@ Versi 1 hanya **mode terang**. Hapus atau sembunyikan pengaturan tema gelap bawa
 
 ## 3. Tipografi
 
-- **Fraunces Variable** untuk judul halaman, judul hero, judul kartu besar, dan angka KPI. Bobot 500, maksimal 600. Pasang lewat `@fontsource-variable/fraunces`.
-- **Public Sans Variable** untuk antarmuka, teks isi, label, tabel, dan tombol. Bobot 400, 500, 600. Pasang lewat `@fontsource-variable/public-sans`.
-- Fallback: `ui-sans-serif, system-ui, sans-serif` untuk UI dan `Georgia, serif` untuk judul.
+- **Satoshi** (variable) untuk seluruh tipografi: judul halaman, judul hero, judul kartu, angka KPI, antarmuka, teks isi, label, tabel, dan tombol. Bobot 500 (maksimal 600) untuk judul dan KPI; bobot 400, 500, 600 untuk antarmuka. Dimuat lokal dari `public/fonts/satoshi/` lewat `@font-face` di `resources/css/app.css`.
+- Fallback: `ui-sans-serif, system-ui, sans-serif`.
 - Judul halaman: 30–32 px, bobot 500, line-height 1.1, tracking -0.015em.
 - Hero: 56–60 px desktop, 40–44 px mobile, bobot 500, line-height 1.05–1.08.
-- Judul kartu: 18–20 px Public Sans, bobot 600.
+- Judul kartu: 18–20 px Satoshi, bobot 600.
 - Teks isi: 15–16 px, bobot 400, line-height 1.6. Tabel 13–14 px.
-- Angka KPI: 32–40 px Fraunces, bobot 500, `font-variant-numeric: tabular-nums`.
-- Jangan memakai bobot 700–900, huruf kapital semua, tracking lebar, atau italic untuk penekanan. Halaman welcome memakai Fraunces 500 untuk judul dan Public Sans untuk teks antarmuka.
+- Angka KPI: 32–40 px Satoshi, bobot 500, `font-variant-numeric: tabular-nums`.
+- Jangan memakai bobot 700–900, huruf kapital semua, tracking lebar, atau italic untuk penekanan. Halaman welcome memakai Satoshi 500 untuk judul dan 400–600 untuk teks antarmuka.
 - Gunakan sentence case di semua label dan judul.
 
 ## 4. Bentuk, Jarak, dan Gerak
@@ -164,7 +163,7 @@ Versi 1 hanya **mode terang**. Hapus atau sembunyikan pengaturan tema gelap bawa
 
 **Input dan form.** Tinggi 44 px, radius 10 px, latar kartu, label di atas field (bobot 500), teks bantuan 14 px `muted-foreground`, pesan galat berwarna `destructive` dengan ikon, bukan warna saja. Ring fokus periwinkle tipis.
 
-**Kartu.** Latar kartu, radius 20 px, garis tipis, bayangan lembut. Judul kartu 18 px bobot 600. Kartu besar boleh memakai judul Fraunces 22–26 px.
+**Kartu.** Latar kartu, radius 20 px, garis tipis, bayangan lembut. Judul kartu 18 px bobot 600. Kartu besar boleh memakai judul 22–26 px bobot 500.
 
 **Tabel.** Dibungkus kartu bulat dengan `overflow-hidden`. Header berlatar `muted` 70%, teks 12 px bobot 600 `muted-foreground`. Baris dipisah garis tipis, hover `muted` 40%. Tinggi baris 56–64 px. Kolom status memakai badge pil. Di mobile tabel berubah menjadi daftar kartu dengan aksi tiga kolom yang rapi.
 
@@ -176,7 +175,7 @@ Versi 1 hanya **mode terang**. Hapus atau sembunyikan pengaturan tema gelap bawa
 
 **Rating survei.** Lima pilihan besar yang mudah disentuh dengan label teks ("Kurang" sampai "Sangat baik"), bukan hanya ikon.
 
-**Keadaan kosong.** Ilustrasi garis sederhana buatan sendiri (lembar arsip dan cap periwinkle), judul pendek Fraunces, satu kalimat, dan satu tombol aksi bila perlu. Jangan memakai ilustrasi kartun di halaman aplikasi.
+**Keadaan kosong.** Ilustrasi garis sederhana buatan sendiri (lembar arsip dan cap periwinkle), judul pendek bobot 500, satu kalimat, dan satu tombol aksi bila perlu. Jangan memakai ilustrasi kartun di halaman aplikasi.
 
 **Cap register.** Detail khas produk: cap bulat kecil bergaris ganda dengan teks "SIMPEL / SD / DESA". Di atas kertas netral cap memakai periwinkle `accent`; di atas panel navy cap memakai periwinkle lembut `accent-soft` agar tetap terbaca. Dipakai hemat di hero, panel masuk, dan momen nomor permohonan. Jangan dipakai sebagai pola latar.
 
@@ -218,7 +217,7 @@ Ramah, jelas, sopan, dan tidak kaku. Bahasa Indonesia baku yang hangat, hindari 
 
 - [ ] Memakai token warna, bukan hex langsung.
 - [ ] Tombol berbentuk pil; kartu radius 20 px, input 10 px, dialog 24 px.
-- [ ] Judul memakai Fraunces bobot 500–600; teks UI memakai Public Sans. Halaman welcome mengikuti aturan yang sama.
+- [ ] Judul memakai Satoshi bobot 500–600; teks UI memakai Satoshi 400–600. Halaman welcome mengikuti aturan yang sama.
 - [ ] Status memakai badge dengan label teks.
 - [ ] Ada keadaan kosong, loading, dan galat.
 - [ ] Diperiksa di lebar mobile dan desktop.

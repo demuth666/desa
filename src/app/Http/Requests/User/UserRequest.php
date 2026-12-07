@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\User;
 
 use App\Enums\UserRole;
+use App\Enums\VillageDivision;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -50,6 +51,7 @@ abstract class UserRequest extends FormRequest
                 $emailUnique,
             ],
             'role' => ['required', Rule::enum(UserRole::class)],
+            'bidang' => ['nullable', Rule::enum(VillageDivision::class)],
             'nik' => [
                 Rule::requiredIf(fn (): bool => $this->nikIsRequired()),
                 'nullable',
@@ -84,6 +86,7 @@ abstract class UserRequest extends FormRequest
             'email.unique' => 'Alamat email sudah terdaftar.',
             'role.required' => 'Peran pengguna wajib dipilih.',
             'role.enum' => 'Peran pengguna tidak valid.',
+            'bidang.enum' => 'Bidang yang dipilih tidak valid.',
             'nik.required' => 'NIK wajib diisi untuk akun warga.',
             'nik.string' => 'NIK harus berupa teks.',
             'nik.digits' => 'NIK harus terdiri dari 16 digit.',

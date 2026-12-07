@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\EducationLevel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
+use App\Support\ProfileDocuments;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -20,26 +26,69 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'profile' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role->value,
+                'role_label' => $user->role->label(),
+                'bidang_label' => $user->bidang?->label(),
+                'nik' => $user->nik ?? '',
+                'no_hp' => $user->no_hp ?? '',
+                'alamat' => $user->alamat ?? '',
+                'npwp' => $user->npwp ?? '',
+                'pendidikan_terakhir' => $user->pendidikan_terakhir?->value ?? '',
+                'documents' => ProfileDocuments::presentForUser($user),
+            ],
+            'educationLevels' => EducationLevel::options(),
         ]);
     }
 
     /**
-     * Update the user's profile settings.
+     * Update the user's profile settings and uploaded documents.
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+        $documentKeys = array_keys(ProfileDocuments::types());
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user->fill(Arr::except($validated, $documentKeys));
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        foreach (ProfileDocuments::types() as $key => $meta) {
+            if ($request->hasFile($key)) {
+                $user->{$meta['column']} = ProfileDocuments::storeUpload(
+                    $user,
+                    $key,
+                    $request->file($key),
+                );
+            }
+        }
 
-        return to_route('profile.edit');
+        $user->save();
+
+        return to_route('profile.edit')->with('success', 'Profil dan berkas berhasil disimpan.');
+    }
+
+    /**
+     * Serve or download one of the authenticated user's profile documents.
+     */
+    public function showDocument(Request $request, string $jenis): BinaryFileResponse|StreamedResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return ProfileDocuments::serve($request, $user, $jenis);
     }
 
     /**

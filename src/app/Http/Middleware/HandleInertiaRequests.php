@@ -57,6 +57,8 @@ class HandleInertiaRequests extends Middleware
                     'email_verified_at' => $user->email_verified_at,
                     'role' => $user->role->value,
                     'role_label' => $user->role->label(),
+                    'bidang' => $user->bidang?->value,
+                    'bidang_label' => $user->bidang?->label(),
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at,
                 ] : null,

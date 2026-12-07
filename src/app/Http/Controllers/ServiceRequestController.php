@@ -6,20 +6,30 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateManualServiceRequest;
 use App\Actions\TransitionServiceRequest;
+use App\Actions\VerifyServiceRequestDocuments;
+use App\Enums\RequestMessageType;
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
+use App\Enums\UserRole;
+use App\Enums\VerificationStatus;
+use App\Enums\VillageDivision;
 use App\Exceptions\InvalidStatusTransition;
 use App\Http\Requests\ServiceRequest\ListServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\StoreManualServiceRequestRequest;
+use App\Http\Requests\ServiceRequest\StoreRequestMessageRequest;
 use App\Http\Requests\ServiceRequest\UpdateServiceRequestStatusRequest;
+use App\Http\Requests\ServiceRequest\VerifyDocumentsRequest;
 use App\Models\LetterType;
 use App\Models\RequestDocument;
+use App\Models\RequestMessage;
 use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\LikePattern;
 use App\Support\Nik;
+use App\Support\ProfileDocuments;
 use App\Support\RequestDocuments;
+use App\Support\RequestMessageEntry;
 use App\Support\StatusLogEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,15 +46,24 @@ class ServiceRequestController extends Controller
     public function __construct(private readonly CreateManualServiceRequest $createManualServiceRequest) {}
 
     /**
-     * Show every request for staff with basic search and filters.
+     * Show requests for staff with search, filters, and division scoping for Admin Bidang.
      */
     public function index(ListServiceRequestRequest $request): Response
     {
         $filters = $request->validated();
         $search = trim((string) ($filters['q'] ?? ''));
 
+        /** @var User $actor */
+        $actor = $request->user();
+
         $serviceRequests = ServiceRequest::query()
-            ->with('letterType:id,nama')
+            ->with('letterType:id,nama,bidang')
+            ->when(
+                $actor->role === UserRole::AdminBidang && $actor->bidang !== null,
+                fn (Builder $query) => $query->where(function (Builder $query) use ($actor): void {
+                    $query->where('bidang', $actor->bidang->value)->orWhereNull('bidang');
+                }),
+            )
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $term = LikePattern::contains($search);
 
@@ -58,22 +77,32 @@ class ServiceRequestController extends Controller
             ->when(isset($filters['status']), fn (Builder $query) => $query->where('status', $filters['status']))
             ->when(isset($filters['jenis_surat_id']), fn (Builder $query) => $query->where('jenis_surat_id', $filters['jenis_surat_id']))
             ->when(isset($filters['sumber']), fn (Builder $query) => $query->where('sumber', $filters['sumber']))
+            ->when(isset($filters['bidang']), fn (Builder $query) => $query->where('bidang', $filters['bidang']))
             ->orderByDesc('diterima_at')
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString()
-            ->through(fn (ServiceRequest $serviceRequest): array => [
-                'id' => $serviceRequest->id,
-                'nomor' => $serviceRequest->nomor,
-                'nama_pemohon' => $serviceRequest->nama_pemohon,
-                'nik' => Nik::mask($serviceRequest->nik_pemohon),
-                'jenis_surat' => $serviceRequest->letterType->nama,
-                'status' => $serviceRequest->status->value,
-                'sumber' => $serviceRequest->sumber->value,
-                'sumber_label' => $serviceRequest->sumber->label(),
-                'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
-                'due_at' => $serviceRequest->due_at->toIso8601String(),
-            ]);
+            ->through(function (ServiceRequest $serviceRequest): array {
+                $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
+                $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
+
+                return [
+                    'id' => $serviceRequest->id,
+                    'nomor' => $serviceRequest->nomor,
+                    'nama_pemohon' => $serviceRequest->nama_pemohon,
+                    'nik' => Nik::mask($serviceRequest->nik_pemohon),
+                    'jenis_surat' => $serviceRequest->letterType->nama,
+                    'bidang' => $division?->value,
+                    'bidang_label' => $division?->label(),
+                    'status' => $serviceRequest->status->value,
+                    'verifikasi_umum_status' => $verification->value,
+                    'verifikasi_umum_label' => $verification->label(),
+                    'sumber' => $serviceRequest->sumber->value,
+                    'sumber_label' => $serviceRequest->sumber->label(),
+                    'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
+                    'due_at' => $serviceRequest->due_at->toIso8601String(),
+                ];
+            });
 
         return Inertia::render('permohonan/index', [
             'requests' => $serviceRequests,
@@ -82,6 +111,7 @@ class ServiceRequestController extends Controller
                 'status' => (string) ($filters['status'] ?? ''),
                 'jenis_surat_id' => isset($filters['jenis_surat_id']) ? (string) $filters['jenis_surat_id'] : '',
                 'sumber' => (string) ($filters['sumber'] ?? ''),
+                'bidang' => (string) ($filters['bidang'] ?? ''),
             ],
             'letterTypes' => LetterType::query()
                 ->orderBy('nama')
@@ -105,6 +135,7 @@ class ServiceRequestController extends Controller
                 ],
                 RequestSource::cases(),
             ),
+            'divisions' => VillageDivision::options(),
             'canCreateManual' => Gate::allows('createManual', ServiceRequest::class),
         ]);
     }
@@ -119,11 +150,13 @@ class ServiceRequestController extends Controller
         $letterTypes = LetterType::query()
             ->where('is_active', true)
             ->orderBy('nama')
-            ->get(['id', 'nama', 'sla_jam', 'dokumen_persyaratan'])
+            ->get(['id', 'nama', 'sla_jam', 'bidang', 'warna_pas_foto', 'dokumen_persyaratan'])
             ->map(fn (LetterType $letterType): array => [
                 'id' => $letterType->id,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
+                'bidang' => $letterType->bidang?->value ?? 'pelayanan',
+                'bidang_label' => $letterType->bidang?->label() ?? 'Bidang Pelayanan',
                 'dokumen_persyaratan' => $letterType->requiredDocuments(),
             ]);
 
@@ -162,25 +195,34 @@ class ServiceRequestController extends Controller
     }
 
     /**
-     * Show one request with its action buttons and status timeline.
+     * Show one request with verification status, division tracking, messages, and status timeline.
      */
     public function show(ServiceRequest $serviceRequest): Response
     {
         Gate::authorize('view', $serviceRequest);
 
         $serviceRequest->load([
-            'letterType:id,nama',
-            'officer:id,name',
+            'letterType:id,nama,bidang,warna_pas_foto,dokumen_persyaratan',
+            'user',
+            'officer:id,name,bidang',
+            'generalVerifier:id,name',
             'documents',
+            'messages.sender:id,name,role',
             'statusLogs' => fn ($query) => $query
                 ->with('changedBy:id,name')
                 ->orderBy('created_at')
                 ->orderBy('id'),
         ]);
 
-        // PRD 4.5: the full NIK is only visible to admin and village staff.
+        // PRD 4.5: the full NIK is only visible to handling staff officers.
         $canSeeFullNik = Gate::allows('viewFullNik', ServiceRequest::class);
         $canUpdateStatus = Gate::allows('updateStatus', $serviceRequest);
+        $canVerifyDocuments = Gate::allows('verifyDocuments', $serviceRequest);
+        $canSendMessage = Gate::allows('sendMessage', $serviceRequest);
+
+        $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
+        $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
+        $applicantUser = $serviceRequest->user;
 
         return Inertia::render('permohonan/show', [
             'request' => [
@@ -188,9 +230,18 @@ class ServiceRequestController extends Controller
                 'nomor' => $serviceRequest->nomor,
                 'jenis_surat' => [
                     'nama' => $serviceRequest->letterType->nama,
+                    'dokumen_persyaratan' => $serviceRequest->letterType->requiredDocuments(),
+                    'warna_pas_foto_label' => $serviceRequest->letterType->warna_pas_foto?->label() ?? 'Tidak diperlukan',
                 ],
+                'bidang' => $division?->value,
+                'bidang_label' => $division?->label(),
                 'status' => $serviceRequest->status->value,
                 'is_final' => $serviceRequest->status->isFinal(),
+                'verifikasi_umum_status' => $verification->value,
+                'verifikasi_umum_label' => $verification->label(),
+                'verifikasi_umum_catatan' => $serviceRequest->verifikasi_umum_catatan,
+                'diverifikasi_umum_oleh' => $serviceRequest->generalVerifier?->name,
+                'diverifikasi_umum_at' => $serviceRequest->diverifikasi_umum_at?->toIso8601String(),
                 'sumber_label' => $serviceRequest->sumber->label(),
                 'keterangan' => $serviceRequest->keterangan,
                 'catatan' => $serviceRequest->catatan,
@@ -204,9 +255,21 @@ class ServiceRequestController extends Controller
                         ? $serviceRequest->nik_pemohon
                         : Nik::mask($serviceRequest->nik_pemohon),
                     'no_hp' => $serviceRequest->no_hp_pemohon,
+                    'alamat' => $serviceRequest->alamat_pemohon ?? $applicantUser?->alamat,
+                    'npwp' => $canSeeFullNik ? $applicantUser?->npwp : null,
+                    'pendidikan_terakhir' => $applicantUser?->pendidikan_terakhir?->label(),
                 ],
+                'profile_documents' => $canSeeFullNik && $applicantUser !== null
+                    ? ProfileDocuments::presentForUser(
+                        $applicantUser,
+                        'permohonan.profile-document.show',
+                        ['serviceRequest' => $serviceRequest->id],
+                    )
+                    : [],
                 'petugas' => $serviceRequest->officer?->name,
                 'can_update_status' => $canUpdateStatus,
+                'can_verify_documents' => $canVerifyDocuments,
+                'can_send_message' => $canSendMessage,
                 'valid_transitions' => $canUpdateStatus
                     ? array_map(
                         static fn (RequestStatus $status): string => $status->value,
@@ -219,6 +282,9 @@ class ServiceRequestController extends Controller
                         'permohonan.document.show',
                         $serviceRequest,
                     ))
+                    ->all(),
+                'messages' => $serviceRequest->messages
+                    ->map(fn (RequestMessage $message): array => RequestMessageEntry::from($message))
                     ->all(),
                 'timeline' => $serviceRequest->statusLogs
                     ->map(fn (RequestStatusLog $log): array => StatusLogEntry::from($log))
@@ -241,6 +307,77 @@ class ServiceRequestController extends Controller
     }
 
     /**
+     * Serve or download a linked resident's profile document for staff verification.
+     */
+    public function showProfileDocument(
+        Request $request,
+        ServiceRequest $serviceRequest,
+        string $jenis,
+    ): BinaryFileResponse|StreamedResponse {
+        Gate::authorize('view', $serviceRequest);
+        Gate::authorize('viewFullNik', ServiceRequest::class);
+
+        $applicantUser = $serviceRequest->user;
+        abort_if($applicantUser === null, 404);
+
+        return ProfileDocuments::serve($request, $applicantUser, $jenis);
+    }
+
+    /**
+     * Verify applicant documents as Bidang Umum or request revision from applicant.
+     */
+    public function verifyDocuments(
+        VerifyDocumentsRequest $request,
+        ServiceRequest $serviceRequest,
+        VerifyServiceRequestDocuments $verifyServiceRequestDocuments,
+    ): RedirectResponse {
+        $data = $request->validated();
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        try {
+            $updated = $verifyServiceRequestDocuments->handle(
+                serviceRequest: $serviceRequest,
+                actor: $actor,
+                decision: $data['decision'],
+                note: $data['catatan'] ?? null,
+                advanceToProcessing: $request->boolean('advance', true),
+                revisionDocumentIds: array_map('intval', $data['dokumen_revisi_ids'] ?? []),
+            );
+        } catch (InvalidStatusTransition $exception) {
+            return to_route('permohonan.show', $serviceRequest)
+                ->with('error', $exception->getMessage());
+        }
+
+        $message = $data['decision'] === 'revise'
+            ? 'Permintaan revisi dan pesan telah dikirim ke pemohon.'
+            : 'Dokumen pemohon diverifikasi sesuai.';
+
+        return to_route('permohonan.show', $updated)->with('success', $message);
+    }
+
+    /**
+     * Post a message from staff to the applicant on this request.
+     */
+    public function storeMessage(
+        StoreRequestMessageRequest $request,
+        ServiceRequest $serviceRequest,
+    ): RedirectResponse {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $serviceRequest->messages()->create([
+            'user_id' => $actor->getKey(),
+            'tipe' => RequestMessageType::Komentar,
+            'pesan' => trim((string) $request->validated('pesan')),
+        ]);
+
+        return to_route('permohonan.show', $serviceRequest)
+            ->with('success', 'Pesan berhasil dikirim ke pemohon.');
+    }
+
+    /**
      * Apply a status transition and record it in the timeline.
      */
     public function updateStatus(
@@ -259,6 +396,7 @@ class ServiceRequestController extends Controller
                 actor: $actor,
                 target: RequestStatus::from($data['status']),
                 note: $data['catatan'] ?? null,
+                revisionDocumentIds: array_map('intval', $data['dokumen_revisi_ids'] ?? []),
             );
         } catch (InvalidStatusTransition $exception) {
             // The status can change between opening the page and submitting.

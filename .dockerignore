@@ -17,6 +17,8 @@ src/storage/logs
 *.log
 Dockerfile
 docker-compose.yml
+docker/dev
+docker/postgres
 docs
 README.md
 AGENTS.md

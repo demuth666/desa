@@ -1,4 +1,4 @@
-import { type UserRole } from '@/types';
+import { type UserRole, type VillageDivision } from '@/types';
 
 export interface ManagedUser {
     id: number;
@@ -6,6 +6,8 @@ export interface ManagedUser {
     email: string;
     role: UserRole;
     role_label: string;
+    bidang: VillageDivision | null;
+    bidang_label: string | null;
     nik_tersamar: string;
     no_hp: string | null;
     alamat: string | null;

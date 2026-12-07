@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Dashboard;
 
-use App\Enums\UserRole;
 use App\Services\MetricsFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -15,11 +14,7 @@ class DashboardFilterRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasAnyRole(
-            UserRole::Admin,
-            UserRole::PerangkatDesa,
-            UserRole::KepalaDesa,
-        ) ?? false;
+        return $this->user()?->role->isStaff() ?? false;
     }
 
     /**

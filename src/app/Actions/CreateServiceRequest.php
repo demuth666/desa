@@ -6,9 +6,11 @@ namespace App\Actions;
 
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
+use App\Enums\VerificationStatus;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\ProfileDocuments;
 use App\Support\ServiceRequestRules;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -32,6 +34,7 @@ class CreateServiceRequest
      * creation time, so later SLA changes never affect existing requests.
      *
      * @param  list<array{nama_dokumen: string, file: UploadedFile}>  $documents
+     * @param  list<array{key: string, label: string}>  $profileDocuments
      */
     public function handle(
         LetterType $letterType,
@@ -44,6 +47,8 @@ class CreateServiceRequest
         ?User $requester = null,
         ?DateTimeInterface $diterimaAt = null,
         array $documents = [],
+        ?string $alamatPemohon = null,
+        array $profileDocuments = [],
     ): ServiceRequest {
         $receivedAt = $diterimaAt === null
             ? CarbonImmutable::now()
@@ -70,6 +75,8 @@ class CreateServiceRequest
                     $requester,
                     $receivedAt,
                     $documents,
+                    $alamatPemohon,
+                    $profileDocuments,
                     &$storedPaths,
                 ): ServiceRequest {
                     $serviceRequest = ServiceRequest::query()->create([
@@ -78,10 +85,13 @@ class CreateServiceRequest
                         'nama_pemohon' => $namaPemohon,
                         'nik_pemohon' => $nikPemohon,
                         'no_hp_pemohon' => $noHpPemohon,
+                        'alamat_pemohon' => $alamatPemohon ?? $requester?->alamat,
                         'jenis_surat_id' => $letterType->getKey(),
+                        'bidang' => $letterType->bidang,
                         'keterangan' => $keterangan,
                         'status' => RequestStatus::Diterima,
                         'sumber' => $sumber,
+                        'verifikasi_umum_status' => VerificationStatus::Menunggu,
                         'diterima_at' => $receivedAt,
                         'due_at' => ServiceRequestRules::dueAt($receivedAt, $letterType),
                     ]);
@@ -96,11 +106,27 @@ class CreateServiceRequest
                     $initialLog->created_at = $receivedAt;
                     $initialLog->save();
 
+                    if ($requester !== null) {
+                        foreach ($profileDocuments as $profileDocument) {
+                            $snapshot = ProfileDocuments::snapshotToRequest(
+                                $requester,
+                                $profileDocument['key'],
+                                $serviceRequest,
+                                $profileDocument['label'],
+                            );
+
+                            if ($snapshot !== null) {
+                                $storedPaths[] = $snapshot['path'];
+                                $serviceRequest->documents()->create($snapshot);
+                            }
+                        }
+                    }
+
                     foreach ($documents as $document) {
                         $file = $document['file'];
                         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'bin');
                         $filename = Str::uuid()->toString().'.'.$extension;
-                        $path = $file->storeAs('permohonan/'.$serviceRequest->id, $filename, 'local');
+                        $path = $file->storeAs('permohonan/'.$serviceRequest->id, $filename, ProfileDocuments::disk());
 
                         if ($path === false) {
                             throw new RuntimeException('Berkas persyaratan gagal disimpan.');
@@ -116,6 +142,7 @@ class CreateServiceRequest
                             'path' => $path,
                             'mime_type' => $file->getMimeType() ?? $file->getClientMimeType() ?? 'application/octet-stream',
                             'ukuran_byte' => $file->getSize() ?: 0,
+                            'sumber' => 'unggah',
                         ]);
                     }
 
@@ -140,7 +167,7 @@ class CreateServiceRequest
     private function cleanupStoredFiles(array $paths): void
     {
         if ($paths !== []) {
-            Storage::disk('local')->delete($paths);
+            Storage::disk(ProfileDocuments::disk())->delete($paths);
         }
     }
 

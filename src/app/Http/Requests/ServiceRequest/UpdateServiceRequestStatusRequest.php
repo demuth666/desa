@@ -26,18 +26,23 @@ class UpdateServiceRequestStatusRequest extends FormRequest
      */
     public function rules(): array
     {
+        $requiresNote = in_array(
+            $this->input('status'),
+            [RequestStatus::Ditolak->value, RequestStatus::PerluRevisi->value],
+            true,
+        );
+
         return [
             'status' => ['required', Rule::enum(RequestStatus::class)],
             'catatan' => [
                 'nullable',
                 'string',
                 'max:1000',
-                Rule::requiredIf(fn (): bool => $this->input('status') === RequestStatus::Ditolak->value),
-                Rule::when(
-                    fn (): bool => $this->input('status') === RequestStatus::Ditolak->value,
-                    ['filled'],
-                ),
+                Rule::requiredIf(fn (): bool => $requiresNote),
+                Rule::when(fn (): bool => $requiresNote, ['filled']),
             ],
+            'dokumen_revisi_ids' => ['nullable', 'array'],
+            'dokumen_revisi_ids.*' => ['integer'],
         ];
     }
 
@@ -46,13 +51,18 @@ class UpdateServiceRequestStatusRequest extends FormRequest
      */
     public function messages(): array
     {
+        $isRevision = $this->input('status') === RequestStatus::PerluRevisi->value;
+        $requiredMessage = $isRevision
+            ? InvalidStatusTransition::REVISION_NOTE_REQUIRED_MESSAGE
+            : InvalidStatusTransition::NOTE_REQUIRED_MESSAGE;
+
         return [
             'status.required' => 'Status baru wajib dipilih.',
             'status.enum' => 'Status yang dipilih tidak valid.',
             'catatan.string' => 'Catatan harus berupa teks.',
             'catatan.max' => 'Catatan maksimal 1000 karakter.',
-            'catatan.required' => InvalidStatusTransition::NOTE_REQUIRED_MESSAGE,
-            'catatan.filled' => InvalidStatusTransition::NOTE_REQUIRED_MESSAGE,
+            'catatan.required' => $requiredMessage,
+            'catatan.filled' => $requiredMessage,
         ];
     }
 }

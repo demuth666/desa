@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\ServiceRequest;
 
+use App\Enums\PhotoBackground;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
+use App\Models\User;
 use App\Support\RequestDocuments;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreOwnServiceRequestRequest extends FormRequest
 {
@@ -27,7 +31,9 @@ class StoreOwnServiceRequestRequest extends FormRequest
      */
     public function rules(): array
     {
-        $documentValidation = RequestDocuments::validationRules($this->selectedLetterType(), true);
+        /** @var User|null $user */
+        $user = $this->user();
+        $documentValidation = RequestDocuments::validationRules($this->selectedLetterType(), true, $user);
 
         return array_merge([
             'jenis_surat_id' => [
@@ -36,7 +42,56 @@ class StoreOwnServiceRequestRequest extends FormRequest
                 Rule::exists(LetterType::class, 'id')->where('is_active', true),
             ],
             'keterangan' => ['required', 'string', 'max:1000'],
+            'pilihan_pas_foto' => ['nullable', Rule::in(['pas_foto_biru', 'pas_foto_merah'])],
         ], $documentValidation['rules']);
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $letterType = $this->selectedLetterType();
+            /** @var User|null $user */
+            $user = $this->user();
+
+            if ($letterType === null || $user === null) {
+                return;
+            }
+
+            $background = $letterType->warna_pas_foto ?? PhotoBackground::TidakPerlu;
+
+            if ($background === PhotoBackground::TidakPerlu) {
+                return;
+            }
+
+            $preferred = is_string($this->input('pilihan_pas_foto')) ? $this->input('pilihan_pas_foto') : null;
+            $hasProfilePhoto = RequestDocuments::resolveProfilePhotoKey($letterType, $user, $preferred) !== null;
+
+            if ($hasProfilePhoto) {
+                return;
+            }
+
+            $uploadedFiles = $this->file('dokumen', []);
+
+            foreach ($letterType->requiredDocuments() as $index => $label) {
+                if (preg_match('/pas\s*foto/i', $label) === 1
+                    && is_array($uploadedFiles)
+                    && ($uploadedFiles[$index] ?? null) instanceof UploadedFile) {
+                    return;
+                }
+            }
+
+            $label = match ($background) {
+                PhotoBackground::Biru => 'Pas Foto 3x4 Latar Biru',
+                PhotoBackground::Merah => 'Pas Foto 3x4 Latar Merah',
+                PhotoBackground::Bebas => 'Pas Foto 3x4 (Latar Biru atau Merah)',
+                PhotoBackground::TidakPerlu => '',
+            };
+
+            $validator->errors()->add(
+                'pas_foto',
+                'Jenis surat ini memerlukan '.$label.'. Silakan unggah terlebih dahulu melalui halaman Profil.',
+            );
+        });
     }
 
     /**
@@ -44,7 +99,9 @@ class StoreOwnServiceRequestRequest extends FormRequest
      */
     public function messages(): array
     {
-        $documentValidation = RequestDocuments::validationRules($this->selectedLetterType(), true);
+        /** @var User|null $user */
+        $user = $this->user();
+        $documentValidation = RequestDocuments::validationRules($this->selectedLetterType(), true, $user);
 
         return array_merge([
             'jenis_surat_id.required' => 'Jenis surat wajib dipilih.',

@@ -318,11 +318,12 @@ it('breaks down all statuses in enum order, including empty ones', function (): 
     expect(array_column($breakdown, 'status'))->toBe([
         RequestStatus::Diterima->value,
         RequestStatus::Diproses->value,
+        RequestStatus::PerluRevisi->value,
         RequestStatus::Selesai->value,
         RequestStatus::Ditolak->value,
         RequestStatus::Dibatalkan->value,
-    ])->and(array_column($breakdown, 'count'))->toBe([1, 0, 3, 1, 0])
-        ->and($breakdown[2]['label'])->toBe('Selesai');
+    ])->and(array_column($breakdown, 'count'))->toBe([1, 0, 0, 3, 1, 0])
+        ->and($breakdown[3]['label'])->toBe('Selesai');
 });
 
 it('aggregates totals, completions, and lateness per letter type', function (): void {

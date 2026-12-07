@@ -1,6 +1,8 @@
 import { InfoItem } from '@/components/info-item';
 import { PageHeader } from '@/components/page-header';
 import { RequestDocumentsCard } from '@/components/request-documents-card';
+import { RequestMessagesCard } from '@/components/request-messages-card';
+import { RequestProgressTracker } from '@/components/request-progress-tracker';
 import { StatusBadge } from '@/components/status-badge';
 import { StatusTimeline } from '@/components/status-timeline';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -11,11 +13,12 @@ import { formatDateTimeWib } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, CircleAlert, CircleCheck, Info } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, CircleAlert, CircleCheck, ExternalLink, FileCheck2, Info } from 'lucide-react';
 import { useState } from 'react';
 import { StatusActionDialog } from './status-action-dialog';
 import { transitionConfig } from './transitions';
 import { type StaffRequestDetail, type TransitionTarget } from './types';
+import { VerifyDocumentsDialog } from './verify-documents-dialog';
 
 interface PermohonanShowProps {
     request: StaffRequestDetail;
@@ -24,11 +27,14 @@ interface PermohonanShowProps {
 export default function PermohonanShow({ request }: PermohonanShowProps) {
     const { flash } = usePage<SharedData>().props;
     const [selectedTransition, setSelectedTransition] = useState<TransitionTarget | null>(null);
+    const [verifyMode, setVerifyMode] = useState<'approve' | 'revise' | null>(null);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Permohonan', href: '/permohonan' },
         { title: request.nomor, href: route('permohonan.show', request.id) },
     ];
+
+    const uploadedProfileDocs = request.profile_documents.filter((doc) => doc.uploaded);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -55,7 +61,7 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                     eyebrow={request.nomor}
                     title={request.jenis_surat.nama}
                     status={<StatusBadge status={request.status} />}
-                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)} · Sumber ${request.sumber_label}.`}
+                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)} · Sumber ${request.sumber_label}${request.bidang_label ? ` · ${request.bidang_label}` : ''}.`}
                     actions={
                         <Button asChild variant="outline" className="w-full sm:w-auto">
                             <Link href={route('permohonan.index')}>Kembali ke daftar</Link>
@@ -63,8 +69,76 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                     }
                 />
 
+                <RequestProgressTracker
+                    status={request.status}
+                    verifikasiStatus={request.verifikasi_umum_status}
+                    verifikasiOleh={request.diverifikasi_umum_oleh}
+                    verifikasiAt={request.diverifikasi_umum_at}
+                    bidangLabel={request.bidang_label}
+                    petugas={request.petugas}
+                    diterimaAt={request.diterima_at}
+                    diprosesAt={request.diproses_at}
+                    selesaiAt={request.selesai_at}
+                />
+
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
                     <div className="flex min-w-0 flex-col gap-6">
+                        {request.can_verify_documents && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Verifikasi kelengkapan (Bidang Umum)</CardTitle>
+                                    <CardDescription>
+                                        Pastikan identitas pemohon dan seluruh berkas memenuhi syarat {request.jenis_surat.nama}.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="border-border bg-muted/40 space-y-2 rounded-md border p-4 text-sm">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="font-medium">Status verifikasi saat ini</span>
+                                            <span
+                                                className={cn(
+                                                    'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium',
+                                                    request.verifikasi_umum_status === 'disetujui'
+                                                        ? 'bg-selesai-bg text-selesai-fg'
+                                                        : request.verifikasi_umum_status === 'perlu_revisi'
+                                                          ? 'bg-perlu-revisi-bg text-perlu-revisi-fg'
+                                                          : 'bg-diterima-bg text-diterima-fg',
+                                                )}
+                                            >
+                                                {request.verifikasi_umum_label}
+                                            </span>
+                                        </div>
+
+                                        {request.jenis_surat.warna_pas_foto_label !== 'Tidak diperlukan' && (
+                                            <p className="text-muted-foreground text-xs">
+                                                Syarat pas foto: <span className="text-foreground font-medium">{request.jenis_surat.warna_pas_foto_label}</span>
+                                            </p>
+                                        )}
+
+                                        {request.jenis_surat.dokumen_persyaratan.length > 0 && (
+                                            <p className="text-muted-foreground text-xs">
+                                                Syarat berkas:{' '}
+                                                <span className="text-foreground font-medium">
+                                                    {request.jenis_surat.dokumen_persyaratan.join(', ')}
+                                                </span>
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                        <Button type="button" onClick={() => setVerifyMode('approve')} className="flex-1">
+                                            <CheckCircle2 className="size-4" aria-hidden="true" />
+                                            Dokumen sesuai & teruskan
+                                        </Button>
+                                        <Button type="button" variant="outline" onClick={() => setVerifyMode('revise')} className="flex-1">
+                                            <AlertCircle className="size-4" aria-hidden="true" />
+                                            Minta revisi ke pemohon
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
                         <Card>
                             <CardHeader>
                                 <CardTitle>Informasi permohonan</CardTitle>
@@ -75,6 +149,7 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                                         <span className="tabular-nums">{request.nomor}</span>
                                     </InfoItem>
                                     <InfoItem label="Jenis surat">{request.jenis_surat.nama}</InfoItem>
+                                    <InfoItem label="Bidang pengelola">{request.bidang_label ?? 'Bidang Pelayanan'}</InfoItem>
                                     <InfoItem label="Sumber">{request.sumber_label}</InfoItem>
                                     <InfoItem label="Diterima">{formatDateTimeWib(request.diterima_at)}</InfoItem>
                                     <InfoItem label="Batas waktu">{formatDateTimeWib(request.due_at)}</InfoItem>
@@ -104,7 +179,7 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                             <CardHeader>
                                 <CardTitle>Data pemohon</CardTitle>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="space-y-5">
                                 <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                                     <InfoItem label="Nama lengkap">{request.pemohon.nama}</InfoItem>
                                     <InfoItem label="NIK">
@@ -113,11 +188,54 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                                     <InfoItem label="Nomor HP">
                                         <span className="tabular-nums">{request.pemohon.no_hp ?? '-'}</span>
                                     </InfoItem>
+                                    <InfoItem label="Alamat">{request.pemohon.alamat ?? '-'}</InfoItem>
+                                    {request.pemohon.npwp && (
+                                        <InfoItem label="NPWP">
+                                            <span className="tabular-nums">{request.pemohon.npwp}</span>
+                                        </InfoItem>
+                                    )}
+                                    {request.pemohon.pendidikan_terakhir && (
+                                        <InfoItem label="Pendidikan terakhir">{request.pemohon.pendidikan_terakhir}</InfoItem>
+                                    )}
                                 </dl>
+
+                                {uploadedProfileDocs.length > 0 && (
+                                    <div className="border-border border-t pt-4">
+                                        <p className="text-muted-foreground mb-3 text-xs font-medium">Berkas profil pemohon</p>
+                                        <div className="grid gap-2.5 sm:grid-cols-2">
+                                            {uploadedProfileDocs.map((doc) => (
+                                                <div
+                                                    key={doc.key}
+                                                    className="border-border flex items-center justify-between gap-2 rounded-md border p-3"
+                                                >
+                                                    <div className="flex min-w-0 items-center gap-2.5">
+                                                        <FileCheck2 className="text-selesai-fg size-4 shrink-0" aria-hidden="true" />
+                                                        <span className="truncate text-xs font-medium">{doc.label}</span>
+                                                    </div>
+                                                    {doc.view_url && (
+                                                        <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+                                                            <a href={doc.view_url} target="_blank" rel="noopener noreferrer">
+                                                                <ExternalLink className="size-3.5" aria-hidden="true" />
+                                                                Lihat
+                                                            </a>
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </CardContent>
                         </Card>
 
                         <RequestDocumentsCard documents={request.documents} />
+
+                        <RequestMessagesCard
+                            messages={request.messages}
+                            postUrl={route('permohonan.messages.store', request.id)}
+                            canSendMessage={request.can_send_message}
+                            placeholder="Kirim pesan ke pemohon terkait kelengkapan atau revisi data/dokumen..."
+                        />
 
                         {request.can_update_status && request.valid_transitions.length > 0 && (
                             <Card>
@@ -151,15 +269,11 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                             </Card>
                         )}
 
-                        {!request.can_update_status && (
+                        {request.is_final && (
                             <div className="border-border bg-muted/40 rounded-lg border p-5">
-                                <p className="text-sm font-medium">
-                                    {request.is_final ? 'Tidak ada tindakan status yang tersedia' : 'Akses baca saja'}
-                                </p>
+                                <p className="text-sm font-medium">Permohonan sudah berada pada status akhir</p>
                                 <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                                    {request.is_final
-                                        ? 'Permohonan berada di status akhir. Status akhir tidak dapat diubah lagi.'
-                                        : 'Anda dapat melihat seluruh informasi dan linimasa permohonan. Perubahan status dilakukan oleh admin atau perangkat desa.'}
+                                    Permohonan dengan status selesai, ditolak, atau dibatalkan tidak dapat diubah lagi.
                                 </p>
                             </div>
                         )}
@@ -180,6 +294,8 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
             {selectedTransition && (
                 <StatusActionDialog request={request} transition={selectedTransition} onClose={() => setSelectedTransition(null)} />
             )}
+
+            {verifyMode && <VerifyDocumentsDialog request={request} mode={verifyMode} onClose={() => setVerifyMode(null)} />}
         </AppLayout>
     );
 }

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type UserRole } from '@/types';
 import { useForm } from '@inertiajs/react';
@@ -11,10 +12,19 @@ import { type FormEventHandler } from 'react';
 import { type ManagedUser } from './types';
 
 const roleOptions: Array<{ value: UserRole; label: string }> = [
+    { value: 'bidang_umum', label: 'Bidang Umum' },
+    { value: 'admin_bidang', label: 'Admin Bidang' },
     { value: 'perangkat_desa', label: 'Perangkat desa' },
     { value: 'kepala_desa', label: 'Kepala desa' },
     { value: 'admin', label: 'Admin' },
     { value: 'warga', label: 'Warga' },
+];
+
+const divisionOptions: Array<{ value: string; label: string }> = [
+    { value: 'pemerintahan', label: 'Bidang Pemerintahan' },
+    { value: 'kesejahteraan', label: 'Bidang Kesejahteraan' },
+    { value: 'pelayanan', label: 'Bidang Pelayanan' },
+    { value: 'umum', label: 'Bidang Umum' },
 ];
 
 interface UserFormDialogProps {
@@ -27,6 +37,7 @@ interface UserFormData {
     name: string;
     email: string;
     role: UserRole;
+    bidang: string;
     nik: string;
     no_hp: string;
     alamat: string;
@@ -40,6 +51,7 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
         name: user?.name ?? '',
         email: user?.email ?? '',
         role: user?.role ?? 'perangkat_desa',
+        bidang: user?.bidang ?? '',
         nik: '',
         no_hp: user?.no_hp ?? '',
         alamat: user?.alamat ?? '',
@@ -48,6 +60,7 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
     });
 
     const isWarga = data.role === 'warga';
+    const isAdminBidang = data.role === 'admin_bidang';
     const hasExistingNik = Boolean(user && user.nik_tersamar !== '-');
 
     const changeRole = (role: UserRole) => {
@@ -55,6 +68,10 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
 
         if (role !== 'warga' && !user) {
             setData('nik', '');
+        }
+
+        if (role !== 'admin_bidang') {
+            setData('bidang', '');
         }
     };
 
@@ -66,6 +83,7 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
                 name: formData.name,
                 email: formData.email,
                 role: formData.role,
+                bidang: formData.role === 'admin_bidang' && formData.bidang ? formData.bidang : null,
                 nik: formData.nik,
                 no_hp: formData.no_hp,
                 alamat: formData.alamat,
@@ -175,6 +193,35 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
                             <InputError message={errors.no_hp} />
                         </div>
 
+                        {isAdminBidang && (
+                            <div className="grid gap-2 sm:col-span-2">
+                                <Label htmlFor="bidang">
+                                    Bidang tugas <span className="text-muted-foreground font-normal">(opsional)</span>
+                                </Label>
+                                <Select
+                                    value={data.bidang || '__all__'}
+                                    onValueChange={(value) => setData('bidang', value === '__all__' ? '' : value)}
+                                    disabled={processing}
+                                >
+                                    <SelectTrigger id="bidang">
+                                        <SelectValue placeholder="Pilih bidang tugas" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="__all__">Semua bidang</SelectItem>
+                                        {divisionOptions.map((option) => (
+                                            <SelectItem key={option.value} value={option.value}>
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-muted-foreground text-sm">
+                                    Jika dipilih, admin bidang hanya melihat dan memproses permohonan pada bidang tersebut.
+                                </p>
+                                <InputError message={errors.bidang} />
+                            </div>
+                        )}
+
                         {isWarga && (
                             <div className="grid gap-2 sm:col-span-2">
                                 <Label htmlFor="nik">
@@ -229,9 +276,8 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
                             <div className="grid gap-5 sm:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="password">Kata sandi</Label>
-                                    <Input
+                                    <PasswordInput
                                         id="password"
-                                        type="password"
                                         value={data.password}
                                         onChange={(event) => setData('password', event.target.value)}
                                         disabled={processing}
@@ -246,9 +292,8 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="password_confirmation">Ulangi kata sandi</Label>
-                                    <Input
+                                    <PasswordInput
                                         id="password_confirmation"
-                                        type="password"
                                         value={data.password_confirmation}
                                         onChange={(event) => setData('password_confirmation', event.target.value)}
                                         disabled={processing}

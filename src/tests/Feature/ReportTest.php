@@ -113,7 +113,7 @@ it('shows the monthly report with aggregates and rows above the table', function
             )
             ->has('officers', 2)
             ->where('officers', fn (Collection $officers): bool => $officers->contains('id', $officer->id))
-            ->has('statuses', 5)
+            ->has('statuses', 6)
             ->has('latenessOptions', 2)
         );
 });

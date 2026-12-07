@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\DeleteUser;
 use App\Enums\UserRole;
+use App\Enums\VillageDivision;
 use App\Http\Requests\User\ResetUserPasswordRequest;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
@@ -32,8 +33,14 @@ class UserController extends Controller
         $users = User::query()
             ->withServiceHistory()
             ->orderByRaw(
-                'CASE role WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 ELSE 4 END',
-                [UserRole::Admin->value, UserRole::PerangkatDesa->value, UserRole::KepalaDesa->value],
+                'CASE role WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 WHEN ? THEN 4 WHEN ? THEN 5 ELSE 6 END',
+                [
+                    UserRole::Admin->value,
+                    UserRole::BidangUmum->value,
+                    UserRole::AdminBidang->value,
+                    UserRole::PerangkatDesa->value,
+                    UserRole::KepalaDesa->value,
+                ],
             )
             ->orderByDesc('is_active')
             ->orderBy('name')
@@ -42,6 +49,7 @@ class UserController extends Controller
 
         return Inertia::render('pengguna/index', [
             'users' => $users,
+            'divisions' => VillageDivision::options(),
         ]);
     }
 
@@ -52,6 +60,9 @@ class UserController extends Controller
     {
         $data = $request->validated();
         $data['role'] = UserRole::from($data['role']);
+        $data['bidang'] = $data['role'] === UserRole::AdminBidang && filled($data['bidang'] ?? null)
+            ? VillageDivision::from($data['bidang'])
+            : ($data['role'] === UserRole::BidangUmum ? VillageDivision::Umum : null);
         $data['is_active'] = true;
 
         User::query()->create($data);
@@ -71,6 +82,9 @@ class UserController extends Controller
         }
 
         $data['role'] = UserRole::from($data['role']);
+        $data['bidang'] = $data['role'] === UserRole::AdminBidang && filled($data['bidang'] ?? null)
+            ? VillageDivision::from($data['bidang'])
+            : ($data['role'] === UserRole::BidangUmum ? VillageDivision::Umum : null);
 
         $user->update($data);
 
@@ -140,6 +154,8 @@ class UserController extends Controller
             'email' => $user->email,
             'role' => $user->role->value,
             'role_label' => $user->role->label(),
+            'bidang' => $user->bidang?->value,
+            'bidang_label' => $user->bidang?->label(),
             'nik_tersamar' => Nik::mask($user->nik),
             'no_hp' => $user->no_hp,
             'alamat' => $user->alamat,

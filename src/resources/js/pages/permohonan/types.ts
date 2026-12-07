@@ -1,6 +1,8 @@
 import type { RequestDocumentItem } from '@/components/request-documents-card';
 import type { ServiceRequestStatus } from '@/components/status-badge';
 import type { StatusTimelineEntry } from '@/components/status-timeline';
+import type { RequestMessageItem } from '@/pages/permohonan-saya/types';
+import type { ProfileDocumentItem, VerificationStatus, VillageDivision } from '@/types';
 
 export type RequestSource = 'warga' | 'manual' | 'import';
 
@@ -30,6 +32,8 @@ export interface LetterTypeOption {
     id: number;
     nama: string;
     sla_jam: number;
+    bidang?: VillageDivision;
+    bidang_label?: string;
     dokumen_persyaratan: string[];
 }
 
@@ -39,7 +43,11 @@ export interface StaffRequestSummary {
     nama_pemohon: string;
     nik: string;
     jenis_surat: string;
+    bidang: VillageDivision | null;
+    bidang_label: string | null;
     status: ServiceRequestStatus;
+    verifikasi_umum_status: VerificationStatus;
+    verifikasi_umum_label: string;
     sumber: RequestSource;
     sumber_label: string;
     diterima_at: string;
@@ -51,19 +59,29 @@ export interface StaffRequestFilters {
     status: string;
     jenis_surat_id: string;
     sumber: string;
+    bidang: string;
     [key: string]: string;
 }
 
-export type TransitionTarget = Exclude<ServiceRequestStatus, 'diterima'>;
+export type TransitionTarget = ServiceRequestStatus;
 
 export interface StaffRequestDetail {
     id: number;
     nomor: string;
     jenis_surat: {
         nama: string;
+        dokumen_persyaratan: string[];
+        warna_pas_foto_label: string;
     };
+    bidang: VillageDivision | null;
+    bidang_label: string | null;
     status: ServiceRequestStatus;
     is_final: boolean;
+    verifikasi_umum_status: VerificationStatus;
+    verifikasi_umum_label: string;
+    verifikasi_umum_catatan: string | null;
+    diverifikasi_umum_oleh: string | null;
+    diverifikasi_umum_at: string | null;
     sumber_label: string;
     keterangan: string | null;
     catatan: string | null;
@@ -75,10 +93,17 @@ export interface StaffRequestDetail {
         nama: string;
         nik: string;
         no_hp: string | null;
+        alamat: string | null;
+        npwp: string | null;
+        pendidikan_terakhir: string | null;
     };
+    profile_documents: ProfileDocumentItem[];
     petugas: string | null;
     can_update_status: boolean;
+    can_verify_documents: boolean;
+    can_send_message: boolean;
     valid_transitions: TransitionTarget[];
     documents: RequestDocumentItem[];
+    messages: RequestMessageItem[];
     timeline: StatusTimelineEntry[];
 }

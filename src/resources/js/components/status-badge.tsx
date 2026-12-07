@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-export type ServiceRequestStatus = 'diterima' | 'diproses' | 'selesai' | 'ditolak' | 'dibatalkan';
+export type ServiceRequestStatus = 'diterima' | 'diproses' | 'perlu_revisi' | 'selesai' | 'ditolak' | 'dibatalkan';
 
 export type ServiceRequestStatusBadge = ServiceRequestStatus | 'terlambat' | 'hampir_terlambat';
 
@@ -12,6 +12,10 @@ const statusStyles: Record<ServiceRequestStatusBadge, { badge: string; dot: stri
     diproses: {
         badge: 'bg-diproses-bg text-diproses-fg',
         dot: 'bg-diproses-dot',
+    },
+    perlu_revisi: {
+        badge: 'bg-perlu-revisi-bg text-perlu-revisi-fg',
+        dot: 'bg-perlu-revisi-dot',
     },
     selesai: {
         badge: 'bg-selesai-bg text-selesai-fg',
@@ -42,6 +46,7 @@ export function statusDotClassName(status: ServiceRequestStatusBadge): string {
 const statusLabels: Record<ServiceRequestStatusBadge, string> = {
     diterima: 'Diterima',
     diproses: 'Diproses',
+    perlu_revisi: 'Perlu Revisi',
     selesai: 'Selesai',
     ditolak: 'Ditolak',
     dibatalkan: 'Dibatalkan',

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\DeleteLetterType;
+use App\Enums\PhotoBackground;
+use App\Enums\VillageDivision;
 use App\Http\Requests\LetterType\StoreLetterTypeRequest;
 use App\Http\Requests\LetterType\UpdateLetterTypeRequest;
 use App\Http\Requests\LetterType\UpdateLetterTypeStatusRequest;
@@ -36,6 +38,10 @@ class LetterTypeController extends Controller
                 'kode' => $letterType->kode,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
+                'bidang' => $letterType->bidang?->value ?? VillageDivision::Pelayanan->value,
+                'bidang_label' => $letterType->bidang?->label() ?? VillageDivision::Pelayanan->label(),
+                'warna_pas_foto' => $letterType->warna_pas_foto?->value ?? PhotoBackground::TidakPerlu->value,
+                'warna_pas_foto_label' => $letterType->warna_pas_foto?->label() ?? PhotoBackground::TidakPerlu->label(),
                 'dokumen_persyaratan' => $letterType->requiredDocuments(),
                 'is_active' => $letterType->is_active,
                 'permohonan_count' => $letterType->service_requests_count,
@@ -52,6 +58,8 @@ class LetterTypeController extends Controller
     public function store(StoreLetterTypeRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $data['bidang'] = VillageDivision::from((string) ($data['bidang'] ?? VillageDivision::Pelayanan->value));
+        $data['warna_pas_foto'] = PhotoBackground::from((string) ($data['warna_pas_foto'] ?? PhotoBackground::TidakPerlu->value));
         $data['dokumen_persyaratan'] = array_values($data['dokumen_persyaratan'] ?? []);
         $data['is_active'] = $request->boolean('is_active', true);
 
@@ -66,6 +74,10 @@ class LetterTypeController extends Controller
     public function update(UpdateLetterTypeRequest $request, LetterType $letterType): RedirectResponse
     {
         $data = $request->validated();
+        $data['bidang'] = VillageDivision::from((string) ($data['bidang'] ?? $letterType->bidang?->value ?? VillageDivision::Pelayanan->value));
+        $data['warna_pas_foto'] = PhotoBackground::from(
+            (string) ($data['warna_pas_foto'] ?? $letterType->warna_pas_foto?->value ?? PhotoBackground::TidakPerlu->value),
+        );
         $data['dokumen_persyaratan'] = array_values($data['dokumen_persyaratan'] ?? []);
         $data['is_active'] = $request->boolean('is_active', $letterType->is_active);
 

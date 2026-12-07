@@ -1,5 +1,3 @@
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/public-sans';
 import '../css/app.css';
 
 import { createInertiaApp, router } from '@inertiajs/react';

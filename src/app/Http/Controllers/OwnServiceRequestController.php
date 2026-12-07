@@ -6,15 +6,24 @@ namespace App\Http\Controllers;
 
 use App\Actions\CancelServiceRequest;
 use App\Actions\CreateServiceRequest;
+use App\Actions\ResubmitRevisedServiceRequest;
+use App\Enums\RequestMessageType;
 use App\Enums\RequestSource;
+use App\Enums\VerificationStatus;
+use App\Exceptions\InvalidStatusTransition;
+use App\Http\Requests\ServiceRequest\ResubmitServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\StoreOwnServiceRequestRequest;
+use App\Http\Requests\ServiceRequest\StoreRequestMessageRequest;
 use App\Models\LetterType;
 use App\Models\RequestDocument;
+use App\Models\RequestMessage;
 use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Nik;
+use App\Support\ProfileDocuments;
 use App\Support\RequestDocuments;
+use App\Support\RequestMessageEntry;
 use App\Support\StatusLogEntry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +38,7 @@ class OwnServiceRequestController extends Controller
     public function __construct(
         private readonly CreateServiceRequest $createServiceRequest,
         private readonly CancelServiceRequest $cancelServiceRequest,
+        private readonly ResubmitRevisedServiceRequest $resubmitRevisedServiceRequest,
     ) {}
 
     /**
@@ -44,7 +54,7 @@ class OwnServiceRequestController extends Controller
         $requests = ServiceRequest::query()
             ->whereBelongsTo($user)
             ->with([
-                'letterType:id,nama',
+                'letterType:id,nama,bidang',
                 'satisfactionSurvey',
                 'statusLogs' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
             ])
@@ -52,23 +62,32 @@ class OwnServiceRequestController extends Controller
             ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString()
-            ->through(fn (ServiceRequest $serviceRequest): array => [
-                'id' => $serviceRequest->id,
-                'nomor' => $serviceRequest->nomor,
-                'jenis_surat' => $serviceRequest->letterType->nama,
-                'status' => $serviceRequest->status->value,
-                'keterangan' => $serviceRequest->keterangan,
-                'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
-                'due_at' => $serviceRequest->due_at->toIso8601String(),
-                'can_fill_survey' => Gate::allows('fillSurvey', $serviceRequest),
-                'timeline' => $serviceRequest->statusLogs
-                    ->map(fn (RequestStatusLog $log): array => [
-                        'status' => $log->status_ke->value,
-                        'status_label' => $log->status_ke->label(),
-                        'created_at' => $log->created_at?->toIso8601String(),
-                    ])
-                    ->all(),
-            ]);
+            ->through(function (ServiceRequest $serviceRequest): array {
+                $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
+                $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
+
+                return [
+                    'id' => $serviceRequest->id,
+                    'nomor' => $serviceRequest->nomor,
+                    'jenis_surat' => $serviceRequest->letterType->nama,
+                    'bidang' => $division?->value,
+                    'bidang_label' => $division?->label(),
+                    'status' => $serviceRequest->status->value,
+                    'verifikasi_umum_status' => $verification->value,
+                    'verifikasi_umum_label' => $verification->label(),
+                    'keterangan' => $serviceRequest->keterangan,
+                    'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
+                    'due_at' => $serviceRequest->due_at->toIso8601String(),
+                    'can_fill_survey' => Gate::allows('fillSurvey', $serviceRequest),
+                    'timeline' => $serviceRequest->statusLogs
+                        ->map(fn (RequestStatusLog $log): array => [
+                            'status' => $log->status_ke->value,
+                            'status_label' => $log->status_ke->label(),
+                            'created_at' => $log->created_at?->toIso8601String(),
+                        ])
+                        ->all(),
+                ];
+            });
 
         return Inertia::render('permohonan-saya/index', [
             'requests' => $requests,
@@ -88,11 +107,15 @@ class OwnServiceRequestController extends Controller
         $letterTypes = LetterType::query()
             ->where('is_active', true)
             ->orderBy('nama')
-            ->get(['id', 'nama', 'sla_jam', 'dokumen_persyaratan'])
+            ->get(['id', 'nama', 'sla_jam', 'bidang', 'warna_pas_foto', 'dokumen_persyaratan'])
             ->map(fn (LetterType $letterType): array => [
                 'id' => $letterType->id,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
+                'bidang' => $letterType->bidang?->value ?? 'pelayanan',
+                'bidang_label' => $letterType->bidang?->label() ?? 'Bidang Pelayanan',
+                'warna_pas_foto' => $letterType->warna_pas_foto?->value ?? 'tidak_perlu',
+                'warna_pas_foto_label' => $letterType->warna_pas_foto?->label() ?? 'Tidak diperlukan',
                 'dokumen_persyaratan' => $letterType->requiredDocuments(),
             ]);
 
@@ -101,7 +124,12 @@ class OwnServiceRequestController extends Controller
             'applicant' => [
                 'nama' => $user->name,
                 'nik' => Nik::mask($user->nik),
+                'nik_lengkap' => $user->nik,
                 'no_hp' => $user->no_hp,
+                'alamat' => $user->alamat,
+                'npwp' => $user->npwp,
+                'pendidikan_terakhir' => $user->pendidikan_terakhir?->label(),
+                'documents' => ProfileDocuments::presentForUser($user),
             ],
         ]);
     }
@@ -129,6 +157,8 @@ class OwnServiceRequestController extends Controller
             keterangan: $data['keterangan'],
             requester: $user,
             documents: RequestDocuments::extractUploads($request, $letterType),
+            alamatPemohon: $user->alamat,
+            profileDocuments: RequestDocuments::extractProfileAttachments($request, $letterType, $user),
         );
 
         return to_route('permohonan-saya.show', $serviceRequest)
@@ -143,10 +173,12 @@ class OwnServiceRequestController extends Controller
         Gate::authorize('view', $serviceRequest);
 
         $serviceRequest->load([
-            'letterType:id,nama',
+            'letterType:id,nama,bidang',
             'officer:id,name',
+            'generalVerifier:id,name',
             'satisfactionSurvey',
             'documents',
+            'messages.sender:id,name,role',
             'statusLogs' => fn ($query) => $query
                 ->with('changedBy:id,name')
                 ->orderBy('created_at')
@@ -154,6 +186,8 @@ class OwnServiceRequestController extends Controller
         ]);
 
         $survey = $serviceRequest->satisfactionSurvey;
+        $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
+        $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
 
         return Inertia::render('permohonan-saya/show', [
             'request' => [
@@ -162,7 +196,14 @@ class OwnServiceRequestController extends Controller
                 'jenis_surat' => [
                     'nama' => $serviceRequest->letterType->nama,
                 ],
+                'bidang' => $division?->value,
+                'bidang_label' => $division?->label(),
                 'status' => $serviceRequest->status->value,
+                'verifikasi_umum_status' => $verification->value,
+                'verifikasi_umum_label' => $verification->label(),
+                'verifikasi_umum_catatan' => $serviceRequest->verifikasi_umum_catatan,
+                'diverifikasi_umum_oleh' => $serviceRequest->generalVerifier?->name,
+                'diverifikasi_umum_at' => $serviceRequest->diverifikasi_umum_at?->toIso8601String(),
                 'keterangan' => $serviceRequest->keterangan,
                 'catatan' => $serviceRequest->catatan,
                 'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
@@ -173,9 +214,12 @@ class OwnServiceRequestController extends Controller
                     'nama' => $serviceRequest->nama_pemohon,
                     'nik' => Nik::mask($serviceRequest->nik_pemohon),
                     'no_hp' => $serviceRequest->no_hp_pemohon,
+                    'alamat' => $serviceRequest->alamat_pemohon,
                 ],
                 'petugas' => $serviceRequest->officer?->name,
                 'can_cancel' => Gate::allows('cancel', $serviceRequest),
+                'can_resubmit' => Gate::allows('resubmit', $serviceRequest),
+                'can_send_message' => Gate::allows('sendMessage', $serviceRequest),
                 'can_fill_survey' => Gate::allows('fillSurvey', $serviceRequest),
                 'survey' => $survey === null ? null : [
                     'rating_kecepatan' => $survey->rating_kecepatan,
@@ -191,6 +235,9 @@ class OwnServiceRequestController extends Controller
                         'permohonan-saya.document.show',
                         $serviceRequest,
                     ))
+                    ->all(),
+                'messages' => $serviceRequest->messages
+                    ->map(fn (RequestMessage $message): array => RequestMessageEntry::from($message))
                     ->all(),
                 'timeline' => $serviceRequest->statusLogs
                     ->map(fn (RequestStatusLog $log): array => StatusLogEntry::from($log))
@@ -210,6 +257,63 @@ class OwnServiceRequestController extends Controller
         Gate::authorize('view', $serviceRequest);
 
         return RequestDocuments::serve($request, $serviceRequest, $document);
+    }
+
+    /**
+     * Resubmit a revised request with updated profile data and replacement documents.
+     */
+    public function resubmit(
+        ResubmitServiceRequestRequest $request,
+        ServiceRequest $serviceRequest,
+    ): RedirectResponse {
+        /** @var User $resident */
+        $resident = $request->user();
+
+        $uploaded = $request->file('dokumen_revisi', []);
+        $replacementFiles = [];
+
+        if (is_array($uploaded)) {
+            foreach ($uploaded as $docId => $file) {
+                if (is_numeric($docId) && $file !== null) {
+                    $replacementFiles[(int) $docId] = $file;
+                }
+            }
+        }
+
+        try {
+            $updated = $this->resubmitRevisedServiceRequest->handle(
+                serviceRequest: $serviceRequest,
+                resident: $resident,
+                replacementFiles: $replacementFiles,
+                message: $request->validated('pesan'),
+            );
+        } catch (InvalidStatusTransition $exception) {
+            return to_route('permohonan-saya.show', $serviceRequest)
+                ->with('error', $exception->getMessage());
+        }
+
+        return to_route('permohonan-saya.show', $updated)
+            ->with('success', 'Perbaikan berhasil dikirim ulang untuk diverifikasi Bidang Umum.');
+    }
+
+    /**
+     * Post a reply message from the resident on their own request.
+     */
+    public function storeMessage(
+        StoreRequestMessageRequest $request,
+        ServiceRequest $serviceRequest,
+    ): RedirectResponse {
+        /** @var User $resident */
+        $resident = $request->user();
+
+        $serviceRequest->messages()->create([
+            'user_id' => $resident->getKey(),
+            'tipe' => RequestMessageType::Komentar,
+            'pesan' => trim((string) $request->validated('pesan')),
+        ]);
+
+        return to_route('permohonan-saya.show', $serviceRequest)
+            ->with('success', 'Pesan berhasil dikirim ke petugas.');
     }
 
     /**

@@ -46,7 +46,30 @@ export interface NavigationItem {
     icon: string;
 }
 
-export type UserRole = 'admin' | 'perangkat_desa' | 'kepala_desa' | 'warga';
+export type UserRole = 'admin' | 'perangkat_desa' | 'bidang_umum' | 'admin_bidang' | 'kepala_desa' | 'warga';
+
+export type VillageDivision = 'umum' | 'pemerintahan' | 'kesejahteraan' | 'pelayanan';
+
+export type PhotoBackground = 'tidak_perlu' | 'biru' | 'merah' | 'bebas';
+
+export type VerificationStatus = 'menunggu' | 'disetujui' | 'perlu_revisi';
+
+export interface ProfileDocumentItem {
+    key: string;
+    label: string;
+    description: string;
+    accept: string;
+    required_for_warga: boolean;
+    uploaded: boolean;
+    is_image: boolean;
+    view_url: string | null;
+    download_url: string | null;
+}
+
+export interface SelectOption {
+    value: string;
+    label: string;
+}
 
 export interface User {
     id: number;
@@ -56,6 +79,8 @@ export interface User {
     email_verified_at: string | null;
     role: UserRole;
     role_label: string;
+    bidang?: VillageDivision | null;
+    bidang_label?: string | null;
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...

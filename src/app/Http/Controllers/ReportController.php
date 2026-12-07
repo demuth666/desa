@@ -55,7 +55,7 @@ class ReportController extends Controller
                     'is_active' => $letterType->is_active,
                 ]),
             'officers' => User::query()
-                ->whereIn('role', [UserRole::Admin->value, UserRole::PerangkatDesa->value])
+                ->whereIn('role', UserRole::officerRoleValues())
                 ->orderBy('name')
                 ->get(['id', 'name', 'is_active'])
                 ->map(fn (User $user): array => [

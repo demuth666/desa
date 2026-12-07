@@ -26,6 +26,9 @@ class RequestDocument extends Model
         'path',
         'mime_type',
         'ukuran_byte',
+        'sumber',
+        'perlu_revisi',
+        'catatan_revisi',
     ];
 
     /**
@@ -35,6 +38,7 @@ class RequestDocument extends Model
     {
         return [
             'ukuran_byte' => 'integer',
+            'perlu_revisi' => 'boolean',
         ];
     }
 

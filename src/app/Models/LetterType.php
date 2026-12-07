@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\PhotoBackground;
+use App\Enums\VillageDivision;
 use Database\Factories\LetterTypeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +25,8 @@ class LetterType extends Model
         'kode',
         'nama',
         'sla_jam',
+        'bidang',
+        'warna_pas_foto',
         'dokumen_persyaratan',
         'is_active',
     ];
@@ -34,6 +38,8 @@ class LetterType extends Model
     {
         return [
             'sla_jam' => 'integer',
+            'bidang' => VillageDivision::class,
+            'warna_pas_foto' => PhotoBackground::class,
             'dokumen_persyaratan' => 'array',
             'is_active' => 'boolean',
         ];

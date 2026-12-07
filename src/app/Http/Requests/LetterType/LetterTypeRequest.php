@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\LetterType;
 
+use App\Enums\PhotoBackground;
+use App\Enums\VillageDivision;
 use App\Models\LetterType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -51,6 +53,8 @@ abstract class LetterTypeRequest extends FormRequest
             ],
             'nama' => ['required', 'string', 'max:255'],
             'sla_jam' => ['required', 'integer', 'min:1'],
+            'bidang' => ['sometimes', 'nullable', Rule::enum(VillageDivision::class)],
+            'warna_pas_foto' => ['sometimes', 'nullable', Rule::enum(PhotoBackground::class)],
             'dokumen_persyaratan' => ['nullable', 'array', 'max:15'],
             'dokumen_persyaratan.*' => ['required', 'string', 'max:120', 'distinct:ignore_case'],
             'is_active' => ['sometimes', 'boolean'],
@@ -74,6 +78,8 @@ abstract class LetterTypeRequest extends FormRequest
             'sla_jam.required' => 'Batas waktu layanan wajib diisi.',
             'sla_jam.integer' => 'Batas waktu layanan harus berupa angka bulat.',
             'sla_jam.min' => 'Batas waktu layanan minimal 1 jam.',
+            'bidang.enum' => 'Bidang pengelola tidak valid.',
+            'warna_pas_foto.enum' => 'Ketentuan warna pas foto tidak valid.',
             'dokumen_persyaratan.array' => 'Daftar dokumen persyaratan tidak valid.',
             'dokumen_persyaratan.max' => 'Maksimal 15 dokumen persyaratan per jenis surat.',
             'dokumen_persyaratan.*.required' => 'Nama dokumen persyaratan tidak boleh kosong.',

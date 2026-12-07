@@ -1,8 +1,8 @@
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useForm } from '@inertiajs/react';
 import { KeyRound, LoaderCircle } from 'lucide-react';
 import { type FormEventHandler } from 'react';
@@ -51,9 +51,8 @@ export function ResetPasswordDialog({ user, onClose }: ResetPasswordDialogProps)
                 <form className="space-y-5" onSubmit={submit}>
                     <div className="grid gap-2">
                         <Label htmlFor="password">Kata sandi baru</Label>
-                        <Input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             value={data.password}
                             onChange={(event) => setData('password', event.target.value)}
                             disabled={processing}
@@ -69,9 +68,8 @@ export function ResetPasswordDialog({ user, onClose }: ResetPasswordDialogProps)
 
                     <div className="grid gap-2">
                         <Label htmlFor="password_confirmation">Ulangi kata sandi baru</Label>
-                        <Input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             value={data.password_confirmation}
                             onChange={(event) => setData('password_confirmation', event.target.value)}
                             disabled={processing}

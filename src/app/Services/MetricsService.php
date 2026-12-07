@@ -62,9 +62,10 @@ final class MetricsService
         $completed = $counts[RequestStatus::Selesai->value];
         $processing = $counts[RequestStatus::Diproses->value];
         $received = $counts[RequestStatus::Diterima->value];
+        $revision = $counts[RequestStatus::PerluRevisi->value];
         $rejected = $counts[RequestStatus::Ditolak->value];
         $cancelled = $counts[RequestStatus::Dibatalkan->value];
-        $active = $received + $processing;
+        $active = $received + $processing + $revision;
 
         $late = $this->lateCounts($filter, $now);
         $nearLate = $this->nearLateCount($filter, $now);
@@ -436,8 +437,8 @@ final class MetricsService
                 [RequestStatus::Selesai->value],
             )
             ->selectRaw(
-                'SUM(CASE WHEN status IN (?, ?) AND due_at < ? THEN 1 ELSE 0 END) as late_active',
-                [RequestStatus::Diterima->value, RequestStatus::Diproses->value, $now],
+                'SUM(CASE WHEN status IN (?, ?, ?) AND due_at < ? THEN 1 ELSE 0 END) as late_active',
+                [RequestStatus::Diterima->value, RequestStatus::Diproses->value, RequestStatus::PerluRevisi->value, $now],
             );
     }
 
@@ -459,7 +460,7 @@ final class MetricsService
         foreach ($rows as $row) {
             $status = (string) $row->status;
 
-            if (in_array($status, [RequestStatus::Diterima->value, RequestStatus::Diproses->value], true)) {
+            if (in_array($status, [RequestStatus::Diterima->value, RequestStatus::Diproses->value, RequestStatus::PerluRevisi->value], true)) {
                 $active += (int) $row->aggregate;
             } elseif ($status === RequestStatus::Selesai->value) {
                 $completed += (int) $row->aggregate;
@@ -480,7 +481,7 @@ final class MetricsService
         return $query->where(function (Builder $query) use ($now): void {
             $query->where(function (Builder $query) use ($now): void {
                 $query
-                    ->whereIn('status', [RequestStatus::Diterima->value, RequestStatus::Diproses->value])
+                    ->whereIn('status', [RequestStatus::Diterima->value, RequestStatus::Diproses->value, RequestStatus::PerluRevisi->value])
                     ->where('due_at', '<', $now);
             })->orWhere(function (Builder $query): void {
                 $query
@@ -837,7 +838,7 @@ final class MetricsService
     {
         return match ($request->status) {
             RequestStatus::Selesai => $this->isLate($request, $now) ? 'late' : 'on_time',
-            RequestStatus::Diterima, RequestStatus::Diproses => $this->isLate($request, $now) ? 'late' : 'within_sla',
+            RequestStatus::Diterima, RequestStatus::Diproses, RequestStatus::PerluRevisi => $this->isLate($request, $now) ? 'late' : 'within_sla',
             RequestStatus::Ditolak, RequestStatus::Dibatalkan => 'not_applicable',
         };
     }
@@ -883,13 +884,13 @@ final class MetricsService
     private function activeQuery(MetricsFilter $filter): Builder
     {
         return $this->query($filter)
-            ->whereIn('status', [RequestStatus::Diterima->value, RequestStatus::Diproses->value]);
+            ->whereIn('status', [RequestStatus::Diterima->value, RequestStatus::Diproses->value, RequestStatus::PerluRevisi->value]);
     }
 
     private function isLate(ServiceRequest $request, CarbonImmutable $now): bool
     {
         return match ($request->status) {
-            RequestStatus::Diterima, RequestStatus::Diproses => $now->getTimestamp() > $request->due_at->getTimestamp(),
+            RequestStatus::Diterima, RequestStatus::Diproses, RequestStatus::PerluRevisi => $now->getTimestamp() > $request->due_at->getTimestamp(),
             RequestStatus::Selesai => $request->selesai_at !== null
                 && $request->selesai_at->getTimestamp() > $request->due_at->getTimestamp(),
             RequestStatus::Ditolak, RequestStatus::Dibatalkan => false,
@@ -910,7 +911,7 @@ final class MetricsService
 
     private function isNearLate(ServiceRequest $request, CarbonImmutable $now): bool
     {
-        if (! in_array($request->status, [RequestStatus::Diterima, RequestStatus::Diproses], true)) {
+        if (! in_array($request->status, [RequestStatus::Diterima, RequestStatus::Diproses, RequestStatus::PerluRevisi], true)) {
             return false;
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\UserRole;
+use App\Enums\VillageDivision;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -61,6 +62,22 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::KepalaDesa,
+        ]);
+    }
+
+    public function bidangUmum(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::BidangUmum,
+            'bidang' => VillageDivision::Umum,
+        ]);
+    }
+
+    public function adminBidang(?VillageDivision $bidang = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::AdminBidang,
+            'bidang' => $bidang,
         ]);
     }
 

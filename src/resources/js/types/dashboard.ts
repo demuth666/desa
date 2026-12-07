@@ -2,7 +2,7 @@ export type DashboardPeriod = 'today' | 'week' | 'month' | 'custom';
 
 export type DashboardTrendMode = 'daily' | 'weekly' | 'monthly';
 
-export type DashboardRequestStatus = 'diterima' | 'diproses' | 'selesai' | 'ditolak' | 'dibatalkan';
+export type DashboardRequestStatus = 'diterima' | 'diproses' | 'perlu_revisi' | 'selesai' | 'ditolak' | 'dibatalkan';
 
 export interface DashboardFilters {
     period: DashboardPeriod;

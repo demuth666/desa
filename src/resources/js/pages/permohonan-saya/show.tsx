@@ -1,6 +1,8 @@
 import { InfoItem } from '@/components/info-item';
 import { PageHeader } from '@/components/page-header';
 import { RequestDocumentsCard } from '@/components/request-documents-card';
+import { RequestMessagesCard } from '@/components/request-messages-card';
+import { RequestProgressTracker } from '@/components/request-progress-tracker';
 import { StatusBadge } from '@/components/status-badge';
 import { StatusTimeline } from '@/components/status-timeline';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -13,6 +15,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { CircleAlert, CircleCheck, Info, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { CancelRequestDialog } from './cancel-request-dialog';
+import { RevisionResubmitCard } from './revision-resubmit-card';
 import { SurveyFormDialog } from './survey-form-dialog';
 import { SurveyInvitation } from './survey-invitation';
 import { SurveySummary } from './survey-summary';
@@ -57,7 +60,7 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                     eyebrow={request.nomor}
                     title={request.jenis_surat.nama}
                     status={<StatusBadge status={request.status} />}
-                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)}.`}
+                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)}${request.bidang_label ? ` · ${request.bidang_label}` : ''}.`}
                     actions={
                         request.can_cancel ? (
                             <Button
@@ -71,6 +74,26 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                         ) : undefined
                     }
                 />
+
+                <RequestProgressTracker
+                    status={request.status}
+                    verifikasiStatus={request.verifikasi_umum_status}
+                    verifikasiOleh={request.diverifikasi_umum_oleh}
+                    verifikasiAt={request.diverifikasi_umum_at}
+                    bidangLabel={request.bidang_label}
+                    petugas={request.petugas}
+                    diterimaAt={request.diterima_at}
+                    diprosesAt={request.diproses_at}
+                    selesaiAt={request.selesai_at}
+                />
+
+                {request.can_resubmit && (
+                    <RevisionResubmitCard
+                        requestId={request.id}
+                        revisionNote={request.verifikasi_umum_catatan ?? request.catatan}
+                        documents={request.documents}
+                    />
+                )}
 
                 {request.can_fill_survey && <SurveyInvitation onStart={() => setSurveyOpen(true)} />}
 
@@ -86,6 +109,8 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                                         <span className="tabular-nums">{request.nomor}</span>
                                     </InfoItem>
                                     <InfoItem label="Jenis surat">{request.jenis_surat.nama}</InfoItem>
+                                    <InfoItem label="Bidang pengelola">{request.bidang_label ?? 'Bidang Pelayanan'}</InfoItem>
+                                    <InfoItem label="Verifikasi Bidang Umum">{request.verifikasi_umum_label}</InfoItem>
                                     <InfoItem label="Diterima">{formatDateTimeWib(request.diterima_at)}</InfoItem>
                                     <InfoItem label="Batas waktu">{formatDateTimeWib(request.due_at)}</InfoItem>
                                     {request.diproses_at && <InfoItem label="Mulai diproses">{formatDateTimeWib(request.diproses_at)}</InfoItem>}
@@ -123,11 +148,19 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                                     <InfoItem label="Nomor HP">
                                         <span className="tabular-nums">{request.pemohon.no_hp ?? '-'}</span>
                                     </InfoItem>
+                                    <InfoItem label="Alamat">{request.pemohon.alamat ?? '-'}</InfoItem>
                                 </dl>
                             </CardContent>
                         </Card>
 
                         <RequestDocumentsCard documents={request.documents} />
+
+                        <RequestMessagesCard
+                            messages={request.messages}
+                            postUrl={route('permohonan-saya.messages.store', request.id)}
+                            canSendMessage={request.can_send_message}
+                            placeholder="Tulis balasan atau pertanyaan kepada petugas bidang..."
+                        />
 
                         {request.survey && <SurveySummary survey={request.survey} />}
 

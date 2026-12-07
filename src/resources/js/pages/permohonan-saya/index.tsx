@@ -115,11 +115,20 @@ function RequestCard({ request }: { request: OwnRequestSummary }) {
             <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                        <p className="text-muted-foreground text-xs font-medium tracking-[0.02em] tabular-nums">{request.nomor}</p>
+                        <p className="text-muted-foreground text-xs font-medium tracking-[0.02em] tabular-nums">
+                            {request.nomor}
+                            {request.bidang_label ? ` · ${request.bidang_label}` : ''}
+                        </p>
                         <h3 className="text-lg leading-snug font-semibold tracking-[-0.01em]">{request.jenis_surat}</h3>
                     </div>
                     <StatusBadge status={request.status} />
                 </div>
+
+                {request.status === 'perlu_revisi' && (
+                    <div className="border-perlu-revisi-dot/40 bg-perlu-revisi-bg/50 text-perlu-revisi-fg rounded-md border px-3.5 py-2.5 text-xs font-medium">
+                        Ada catatan revisi dari petugas. Buka detail permohonan untuk memperbaiki data atau unggah ulang berkas.
+                    </div>
+                )}
 
                 {request.keterangan && <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed">{request.keterangan}</p>}
 

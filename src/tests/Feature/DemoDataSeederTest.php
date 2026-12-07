@@ -177,7 +177,7 @@ it('renders a lively dashboard from the demo dataset', function (): void {
             ->where('summary.completed', fn (int $value): bool => $value > 0)
             ->where('summary.late', fn (int $value): bool => $value > 0)
             ->where('summary.survey_count', fn (int $value): bool => $value > 0)
-            ->has('statuses', 5)
+            ->has('statuses', 6)
             ->has('letterTypes', 12)
             ->has('officers', 2)
             ->has('attention', 10)

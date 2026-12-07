@@ -12,8 +12,10 @@ use App\Http\Requests\Import\PreviewImportRequest;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Services\Import\ImportPreview;
 use App\Services\Import\ImportRow;
 use App\Services\Import\PrepareServiceRequestImport;
+use App\Support\ProfileDocuments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -48,14 +50,14 @@ class ImportController extends Controller
             $path = $pending['path'] ?? null;
             $name = (string) ($pending['name'] ?? '');
 
-            if (! is_string($path) || $path === '' || ! Storage::disk('local')->exists($path)) {
+            if (! is_string($path) || $path === '' || ! Storage::disk(ProfileDocuments::disk())->exists($path)) {
                 $request->session()->forget('import_pending');
                 $fileError = 'Berkas unggahan tidak ditemukan. Silakan unggah kembali.';
             } else {
-                $preview = $prepare->handle(Storage::disk('local')->path($path), $name);
+                $preview = $this->prepareFromStorage($prepare, $path, $name);
 
                 if ($preview->hasFileErrors()) {
-                    Storage::disk('local')->delete($path);
+                    Storage::disk(ProfileDocuments::disk())->delete($path);
                     $request->session()->forget('import_pending');
                     $fileError = implode(' ', $preview->fileErrors);
                     $preview = null;
@@ -108,7 +110,7 @@ class ImportController extends Controller
         $path = $file->storeAs(
             'imports',
             Str::uuid()->toString().'.csv',
-            'local',
+            ProfileDocuments::disk(),
         );
 
         if ($path === false) {
@@ -143,7 +145,7 @@ class ImportController extends Controller
             ! is_array($pending)
             || ($pending['user_id'] ?? null) !== $actor->getKey()
             || ! is_string($pending['path'] ?? null)
-            || ! Storage::disk('local')->exists($pending['path'])
+            || ! Storage::disk(ProfileDocuments::disk())->exists($pending['path'])
         ) {
             $this->forgetPending($request);
 
@@ -152,7 +154,7 @@ class ImportController extends Controller
         }
 
         $path = $pending['path'];
-        $preview = $prepare->handle(Storage::disk('local')->path($path), (string) ($pending['name'] ?? ''));
+        $preview = $this->prepareFromStorage($prepare, $path, (string) ($pending['name'] ?? ''));
 
         if ($preview->hasFileErrors()) {
             $this->forgetPending($request);
@@ -208,12 +210,52 @@ class ImportController extends Controller
         ]);
     }
 
+    private function prepareFromStorage(PrepareServiceRequestImport $prepare, string $path, string $name): ImportPreview
+    {
+        $stream = Storage::disk(ProfileDocuments::disk())->readStream($path);
+
+        if ($stream === null) {
+            return new ImportPreview([], ['Berkas tidak dapat dibaca.'], $name);
+        }
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'simpel-import-');
+
+        if ($tempPath === false) {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+
+            return new ImportPreview([], ['Berkas sementara tidak dapat dibuat.'], $name);
+        }
+
+        try {
+            $tempHandle = fopen($tempPath, 'wb');
+
+            if ($tempHandle === false) {
+                return new ImportPreview([], ['Berkas sementara tidak dapat ditulis.'], $name);
+            }
+
+            stream_copy_to_stream($stream, $tempHandle);
+            fclose($tempHandle);
+
+            return $prepare->handle($tempPath, $name);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+
+            if (is_file($tempPath)) {
+                @unlink($tempPath);
+            }
+        }
+    }
+
     private function forgetPending(Request $request): void
     {
         $pending = $request->session()->get('import_pending');
 
         if (is_array($pending) && is_string($pending['path'] ?? null)) {
-            Storage::disk('local')->delete($pending['path']);
+            Storage::disk(ProfileDocuments::disk())->delete($pending['path']);
         }
 
         $request->session()->forget('import_pending');

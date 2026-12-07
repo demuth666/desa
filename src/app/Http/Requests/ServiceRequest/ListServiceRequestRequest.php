@@ -6,6 +6,7 @@ namespace App\Http\Requests\ServiceRequest;
 
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
+use App\Enums\VillageDivision;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -33,6 +34,7 @@ class ListServiceRequestRequest extends FormRequest
                 Rule::exists(LetterType::class, 'id'),
             ],
             'sumber' => ['nullable', Rule::enum(RequestSource::class)],
+            'bidang' => ['nullable', Rule::enum(VillageDivision::class)],
         ];
     }
 
@@ -48,6 +50,7 @@ class ListServiceRequestRequest extends FormRequest
             'jenis_surat_id.integer' => 'Jenis surat yang dipilih tidak valid.',
             'jenis_surat_id.exists' => 'Jenis surat yang dipilih tidak ditemukan.',
             'sumber.enum' => 'Sumber permohonan yang dipilih tidak valid.',
+            'bidang.enum' => 'Bidang yang dipilih tidak valid.',
         ];
     }
 }

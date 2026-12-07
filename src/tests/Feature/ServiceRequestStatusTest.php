@@ -226,6 +226,7 @@ it('shows the request detail with full NIK, valid transitions, and timeline to s
             ->where('request.can_update_status', true)
             ->where('request.valid_transitions', fn (Collection $transitions): bool => $transitions->all() === [
                 RequestStatus::Diproses->value,
+                RequestStatus::PerluRevisi->value,
                 RequestStatus::Ditolak->value,
                 RequestStatus::Dibatalkan->value,
             ])

@@ -121,13 +121,18 @@ export default function JenisSuratIndex({ letterTypes }: JenisSuratIndexProps) {
                                                     <div className="flex flex-col gap-1">
                                                         <span className="font-medium">{letterType.nama}</span>
                                                         <span className="text-muted-foreground text-[11px] font-medium tracking-[0.02em]">
-                                                            {letterType.kode}
+                                                            {letterType.kode} · {letterType.bidang_label}
                                                         </span>
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="tabular-nums">{letterType.sla_jam} jam</TableCell>
                                                 <TableCell>
-                                                    <RequirementsSummary documents={letterType.dokumen_persyaratan} />
+                                                    <div className="space-y-1">
+                                                        <RequirementsSummary documents={letterType.dokumen_persyaratan} />
+                                                        {letterType.warna_pas_foto !== 'tidak_perlu' && (
+                                                            <p className="text-accent-ink text-xs font-medium">{letterType.warna_pas_foto_label}</p>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell>
                                                     <UsageLabel count={letterType.permohonan_count} />

@@ -59,7 +59,7 @@ npm run build               # pastikan build frontend lolos
 - Halaman React di `resources/js/pages`, komponen bersama di `resources/js/components`. Gunakan komponen shadcn/ui yang sudah ada sebelum membuat yang baru.
 - Query agregat memakai query terkelompok. Hindari N+1 (pakai `with()` dan `withCount()`).
 - Nama tabel, kolom, dan enum memakai Bahasa Indonesia sesuai PRD bagian 6 (contoh: `permohonan`, `diterima_at`). Nama class dan method memakai Bahasa Inggris.
-- Tampilan mengikuti `DESIGN.md`: pakai token warna dan variabel CSS (jangan menulis hex langsung di komponen), Fraunces untuk judul dan Public Sans untuk antarmuka, tombol pil, kartu radius 20 px, badge status dengan label teks, hanya mode terang. Halaman welcome memakai arah Navy Arsip di `DESIGN.md` bagian 1.1. Jangan memakai logo, ilustrasi, atau teks dari Ko-fi maupun Plant22.
+- Tampilan mengikuti `DESIGN.md`: pakai token warna dan variabel CSS (jangan menulis hex langsung di komponen), Satoshi untuk judul dan antarmuka, tombol pil, kartu radius 20 px, badge status dengan label teks, hanya mode terang. Halaman welcome memakai arah Navy Arsip di `DESIGN.md` bagian 1.1. Jangan memakai logo, ilustrasi, atau teks dari Ko-fi maupun Plant22.
 - Seluruh teks antarmuka, pesan validasi, dan label memakai Bahasa Indonesia. Waktu ditampilkan dalam WIB dengan format tanggal Indonesia.
 
 ## Aturan Bisnis yang Tidak Boleh Dilanggar

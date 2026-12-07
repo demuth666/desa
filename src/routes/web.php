@@ -17,7 +17,7 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
-Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(function () {
+Route::middleware(['auth', 'role:admin,perangkat_desa,bidang_umum,admin_bidang,kepala_desa'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('permohonan', [ServiceRequestController::class, 'index'])->name('permohonan.index');
@@ -27,17 +27,27 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,kepala_desa'])->group(func
     Route::get('permohonan/{serviceRequest}/dokumen/{document}', [ServiceRequestController::class, 'showDocument'])
         ->whereNumber(['serviceRequest', 'document'])
         ->name('permohonan.document.show');
+    Route::get('permohonan/{serviceRequest}/berkas-profil/{jenis}', [ServiceRequestController::class, 'showProfileDocument'])
+        ->whereNumber('serviceRequest')
+        ->where('jenis', '[a-z_]+')
+        ->name('permohonan.profile-document.show');
 
     Route::get('rekap', [ReportController::class, 'index'])->name('rekap.index');
     Route::get('rekap/ekspor', [ReportController::class, 'export'])->name('rekap.export');
 });
 
-Route::middleware(['auth', 'role:admin,perangkat_desa'])->group(function () {
+Route::middleware(['auth', 'role:admin,perangkat_desa,bidang_umum,admin_bidang'])->group(function () {
     Route::get('permohonan/create', [ServiceRequestController::class, 'create'])->name('permohonan.create');
     Route::post('permohonan', [ServiceRequestController::class, 'store'])->name('permohonan.store');
     Route::patch('permohonan/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
         ->whereNumber('serviceRequest')
         ->name('permohonan.update-status');
+    Route::post('permohonan/{serviceRequest}/verifikasi', [ServiceRequestController::class, 'verifyDocuments'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan.verify-documents');
+    Route::post('permohonan/{serviceRequest}/pesan', [ServiceRequestController::class, 'storeMessage'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan.messages.store');
 
     Route::get('impor', [ImportController::class, 'index'])->name('impor.index');
     Route::get('impor/templat', [ImportController::class, 'template'])->name('impor.template');
@@ -58,6 +68,12 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
     Route::get('permohonan-saya/{serviceRequest}/dokumen/{document}', [OwnServiceRequestController::class, 'showDocument'])
         ->whereNumber(['serviceRequest', 'document'])
         ->name('permohonan-saya.document.show');
+    Route::post('permohonan-saya/{serviceRequest}/revisi', [OwnServiceRequestController::class, 'resubmit'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan-saya.resubmit');
+    Route::post('permohonan-saya/{serviceRequest}/pesan', [OwnServiceRequestController::class, 'storeMessage'])
+        ->whereNumber('serviceRequest')
+        ->name('permohonan-saya.messages.store');
     Route::patch('permohonan-saya/{serviceRequest}/batalkan', [OwnServiceRequestController::class, 'cancel'])
         ->whereNumber('serviceRequest')
         ->name('permohonan-saya.cancel');

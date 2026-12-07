@@ -40,10 +40,7 @@ class ListReportRequest extends FormRequest
             'petugas_id' => [
                 'nullable',
                 'integer',
-                Rule::exists(User::class, 'id')->whereIn('role', [
-                    UserRole::Admin->value,
-                    UserRole::PerangkatDesa->value,
-                ]),
+                Rule::exists(User::class, 'id')->whereIn('role', UserRole::officerRoleValues()),
             ],
             'keterlambatan' => ['nullable', Rule::enum(LatenessFilter::class)],
         ];

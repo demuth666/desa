@@ -6,6 +6,8 @@ namespace App\Models;
 
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
+use App\Enums\VerificationStatus;
+use App\Enums\VillageDivision;
 use Database\Factories\ServiceRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,7 +32,9 @@ class ServiceRequest extends Model
         'nama_pemohon',
         'nik_pemohon',
         'no_hp_pemohon',
+        'alamat_pemohon',
         'jenis_surat_id',
+        'bidang',
         'keterangan',
         'status',
         'sumber',
@@ -40,6 +44,10 @@ class ServiceRequest extends Model
         'selesai_at',
         'due_at',
         'catatan',
+        'verifikasi_umum_status',
+        'verifikasi_umum_catatan',
+        'diverifikasi_umum_oleh',
+        'diverifikasi_umum_at',
     ];
 
     /**
@@ -50,10 +58,13 @@ class ServiceRequest extends Model
         return [
             'status' => RequestStatus::class,
             'sumber' => RequestSource::class,
+            'bidang' => VillageDivision::class,
+            'verifikasi_umum_status' => VerificationStatus::class,
             'diterima_at' => 'datetime',
             'diproses_at' => 'datetime',
             'selesai_at' => 'datetime',
             'due_at' => 'datetime',
+            'diverifikasi_umum_at' => 'datetime',
         ];
     }
 
@@ -82,11 +93,27 @@ class ServiceRequest extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function generalVerifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_umum_oleh');
+    }
+
+    /**
      * @return HasMany<RequestStatusLog, $this>
      */
     public function statusLogs(): HasMany
     {
         return $this->hasMany(RequestStatusLog::class, 'permohonan_id');
+    }
+
+    /**
+     * @return HasMany<RequestMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(RequestMessage::class, 'permohonan_id')->orderBy('created_at')->orderBy('id');
     }
 
     /**

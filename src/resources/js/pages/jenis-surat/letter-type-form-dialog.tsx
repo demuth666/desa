@@ -4,6 +4,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { type PhotoBackground, type VillageDivision } from '@/types';
 import { useForm } from '@inertiajs/react';
 import { LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import { type FormEventHandler } from 'react';
@@ -18,10 +20,26 @@ interface LetterTypeFormData {
     kode: string;
     nama: string;
     sla_jam: string;
+    bidang: VillageDivision;
+    warna_pas_foto: PhotoBackground;
     dokumen_persyaratan: string[];
     is_active: boolean;
     [key: string]: string | string[] | boolean;
 }
+
+const divisionOptions: Array<{ value: VillageDivision; label: string }> = [
+    { value: 'pelayanan', label: 'Bidang Pelayanan' },
+    { value: 'pemerintahan', label: 'Bidang Pemerintahan' },
+    { value: 'kesejahteraan', label: 'Bidang Kesejahteraan' },
+    { value: 'umum', label: 'Bidang Umum' },
+];
+
+const photoBackgroundOptions: Array<{ value: PhotoBackground; label: string }> = [
+    { value: 'tidak_perlu', label: 'Tidak diperlukan' },
+    { value: 'biru', label: 'Pas Foto 3x4 Latar Biru' },
+    { value: 'merah', label: 'Pas Foto 3x4 Latar Merah' },
+    { value: 'bebas', label: 'Pas Foto 3x4 (Biru atau Merah)' },
+];
 
 const MAX_REQUIREMENTS = 15;
 
@@ -30,6 +48,8 @@ export function LetterTypeFormDialog({ letterType, onClose }: LetterTypeFormDial
         kode: letterType?.kode ?? '',
         nama: letterType?.nama ?? '',
         sla_jam: letterType ? String(letterType.sla_jam) : '',
+        bidang: letterType?.bidang ?? 'pelayanan',
+        warna_pas_foto: letterType?.warna_pas_foto ?? 'tidak_perlu',
         dokumen_persyaratan: letterType?.dokumen_persyaratan ?? [],
         is_active: letterType?.is_active ?? true,
     });
@@ -141,6 +161,50 @@ export function LetterTypeFormDialog({ letterType, onClose }: LetterTypeFormDial
                         </div>
                         <p className="text-muted-foreground text-sm">Dihitung dalam jam kalender. Isi minimal 1 jam.</p>
                         <InputError message={errors.sla_jam} />
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label htmlFor="bidang">Bidang pengelola</Label>
+                            <Select
+                                value={data.bidang}
+                                onValueChange={(value) => setData('bidang', value as VillageDivision)}
+                                disabled={processing}
+                            >
+                                <SelectTrigger id="bidang">
+                                    <SelectValue placeholder="Pilih bidang" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {divisionOptions.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <InputError message={errors.bidang} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="warna_pas_foto">Kebutuhan pas foto 3x4</Label>
+                            <Select
+                                value={data.warna_pas_foto}
+                                onValueChange={(value) => setData('warna_pas_foto', value as PhotoBackground)}
+                                disabled={processing}
+                            >
+                                <SelectTrigger id="warna_pas_foto">
+                                    <SelectValue placeholder="Pilih ketentuan pas foto" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {photoBackgroundOptions.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <InputError message={errors.warna_pas_foto} />
+                        </div>
                     </div>
 
                     <div className="space-y-3">

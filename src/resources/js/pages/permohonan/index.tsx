@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import AppLayout from '@/layouts/app-layout';
 import { formatDateTimeWib } from '@/lib/date';
 import { cn } from '@/lib/utils';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem, type SharedData, type VillageDivision } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, CircleAlert, CircleCheck, Plus, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useState, type FormEventHandler } from 'react';
@@ -42,20 +42,22 @@ interface PermohonanIndexProps {
     letterTypes: LetterTypeFilterOption[];
     statuses: FilterOption<ServiceRequestStatus>[];
     sources: FilterOption<RequestSource>[];
+    divisions: FilterOption<VillageDivision>[];
     canCreateManual: boolean;
 }
 
-export default function PermohonanIndex({ requests, filters, letterTypes, statuses, sources, canCreateManual }: PermohonanIndexProps) {
+export default function PermohonanIndex({ requests, filters, letterTypes, statuses, sources, divisions, canCreateManual }: PermohonanIndexProps) {
     const { flash } = usePage<SharedData>().props;
     const [draftFilters, setDraftFilters] = useState<StaffRequestFilters>(filters);
 
-    const { q, status, jenis_surat_id, sumber } = filters;
+    const { q, status, jenis_surat_id, sumber, bidang } = filters;
 
     useEffect(() => {
-        setDraftFilters({ q, status, jenis_surat_id, sumber });
-    }, [q, status, jenis_surat_id, sumber]);
+        setDraftFilters({ q, status, jenis_surat_id, sumber, bidang });
+    }, [q, status, jenis_surat_id, sumber, bidang]);
 
-    const hasFilters = filters.q !== '' || filters.status !== '' || filters.jenis_surat_id !== '' || filters.sumber !== '';
+    const hasFilters =
+        filters.q !== '' || filters.status !== '' || filters.jenis_surat_id !== '' || filters.sumber !== '' || filters.bidang !== '';
 
     const letterTypeOptions: FilterOption[] = letterTypes.map((letterType) => ({
         value: String(letterType.id),
@@ -73,7 +75,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
     };
 
     const resetFilters = () => {
-        setDraftFilters({ q: '', status: '', jenis_surat_id: '', sumber: '' });
+        setDraftFilters({ q: '', status: '', jenis_surat_id: '', sumber: '', bidang: '' });
 
         router.get(
             route('permohonan.index'),
@@ -93,7 +95,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
             <div className="flex min-w-0 flex-1 flex-col gap-8 p-4 md:p-6 lg:p-8">
                 <PageHeader
                     title="Daftar permohonan"
-                    description="Telusuri seluruh permohonan layanan desa, termasuk yang dicatat langsung di kantor desa."
+                    description="Telusuri seluruh permohonan layanan desa, termasuk verifikasi Bidang Umum dan tindak lanjut Admin Bidang."
                     actions={
                         canCreateManual ? (
                             <Button asChild className="w-full sm:w-auto">
@@ -134,7 +136,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                     <Card className="p-4 sm:p-5">
                         <form
                             onSubmit={applyFilters}
-                            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_9rem_10rem_10rem_auto] xl:items-end"
+                            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_9rem_10rem_10rem_9rem_auto] xl:items-end"
                         >
                             <div className="grid gap-1.5 sm:col-span-2 xl:col-span-1">
                                 <Label htmlFor="q">Cari permohonan</Label>
@@ -160,6 +162,15 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                 placeholder="Semua status"
                                 options={statuses}
                                 onChange={(value) => setDraftFilters((current) => ({ ...current, status: value }))}
+                            />
+
+                            <FilterSelect
+                                id="bidang"
+                                label="Bidang"
+                                value={draftFilters.bidang}
+                                placeholder="Semua bidang"
+                                options={divisions}
+                                onChange={(value) => setDraftFilters((current) => ({ ...current, bidang: value }))}
                             />
 
                             <FilterSelect
@@ -229,7 +240,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                         <TableRow>
                                             <TableHead>Nomor</TableHead>
                                             <TableHead>Pemohon</TableHead>
-                                            <TableHead>Jenis surat</TableHead>
+                                            <TableHead>Jenis surat & bidang</TableHead>
                                             <TableHead>Diterima</TableHead>
                                             <TableHead>Batas waktu</TableHead>
                                             <TableHead>Status</TableHead>
@@ -247,7 +258,14 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                                         <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">{request.nik}</p>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell>{request.jenis_surat}</TableCell>
+                                                <TableCell>
+                                                    <div className="min-w-0">
+                                                        <p className="font-medium">{request.jenis_surat}</p>
+                                                        {request.bidang_label && (
+                                                            <p className="text-muted-foreground mt-0.5 text-xs">{request.bidang_label}</p>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
                                                 <TableCell className="text-muted-foreground whitespace-nowrap tabular-nums">
                                                     {formatDateTimeWib(request.diterima_at)}
                                                 </TableCell>
@@ -295,18 +313,18 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                                     <dd className="mt-0.5 font-medium">{request.jenis_surat}</dd>
                                                 </div>
                                                 <div>
-                                                    <dt className="text-muted-foreground text-xs">Sumber</dt>
-                                                    <dd className="mt-1">
-                                                        <SourceBadge source={request.sumber} label={request.sumber_label} />
-                                                    </dd>
+                                                    <dt className="text-muted-foreground text-xs">Bidang</dt>
+                                                    <dd className="mt-0.5 font-medium">{request.bidang_label ?? '-'}</dd>
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground text-xs">Diterima</dt>
                                                     <dd className="mt-0.5 font-medium tabular-nums">{formatDateTimeWib(request.diterima_at)}</dd>
                                                 </div>
                                                 <div>
-                                                    <dt className="text-muted-foreground text-xs">Batas waktu</dt>
-                                                    <dd className="mt-0.5 font-medium tabular-nums">{formatDateTimeWib(request.due_at)}</dd>
+                                                    <dt className="text-muted-foreground text-xs">Sumber</dt>
+                                                    <dd className="mt-1">
+                                                        <SourceBadge source={request.sumber} label={request.sumber_label} />
+                                                    </dd>
                                                 </div>
                                             </dl>
 

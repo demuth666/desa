@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
 use App\Enums\UserRole;
+use App\Enums\VerificationStatus;
 use App\Models\LetterType;
 use App\Models\RequestStatusLog;
 use App\Models\SatisfactionSurvey;
@@ -272,9 +273,11 @@ class DemoDataSeeder extends Seeder
 
                 $usedDuplicateKeys[$duplicateKey] = true;
 
-                $status = $nearLate
-                    ? RequestStatus::Diproses
-                    : $this->feasibleStatus($this->pickStatus($receivedAt, $now), $receivedAt, $now);
+                $status = match (true) {
+                    $nearLate => RequestStatus::Diproses,
+                    $index === self::REQUEST_COUNT - 5 => RequestStatus::PerluRevisi,
+                    default => $this->feasibleStatus($this->pickStatus($receivedAt, $now), $receivedAt, $now),
+                };
                 $outcome = $this->buildOutcome($status, $receivedAt, $now, $slaMinutes);
 
                 $status = $outcome['status'];
@@ -283,7 +286,13 @@ class DemoDataSeeder extends Seeder
                     // Rejection can happen before an officer takes the request,
                     // so only rejected rows with a processing time get one.
                     RequestStatus::Ditolak => $outcome['diproses_at'] === null ? null : $this->pick($officers->all()),
-                    RequestStatus::Diterima, RequestStatus::Dibatalkan => null,
+                    RequestStatus::Diterima, RequestStatus::PerluRevisi, RequestStatus::Dibatalkan => null,
+                };
+
+                $verifikasiStatus = match ($status) {
+                    RequestStatus::Diproses, RequestStatus::Selesai => VerificationStatus::Disetujui,
+                    RequestStatus::PerluRevisi => VerificationStatus::PerluRevisi,
+                    default => VerificationStatus::Menunggu,
                 };
 
                 // Historical rows are written directly in one transaction so a
@@ -295,7 +304,9 @@ class DemoDataSeeder extends Seeder
                     'nama_pemohon' => $identity['nama'],
                     'nik_pemohon' => $identity['nik'],
                     'no_hp_pemohon' => $identity['no_hp'],
+                    'alamat_pemohon' => $identity['user']?->alamat,
                     'jenis_surat_id' => $letterType->getKey(),
+                    'bidang' => $letterType->bidang,
                     'keterangan' => $this->purposeFor($letterType->kode),
                     'status' => $status,
                     'sumber' => $source,
@@ -305,6 +316,8 @@ class DemoDataSeeder extends Seeder
                     'selesai_at' => $outcome['selesai_at'],
                     'due_at' => ServiceRequestRules::dueAt($receivedAt, $letterType),
                     'catatan' => $outcome['catatan'],
+                    'verifikasi_umum_status' => $verifikasiStatus,
+                    'verifikasi_umum_catatan' => $status === RequestStatus::PerluRevisi ? $outcome['catatan'] : null,
                 ]);
 
                 $initialActor = $source === RequestSource::Warga && $identity['user'] !== null
@@ -361,6 +374,22 @@ class DemoDataSeeder extends Seeder
                         $identity['user'] ?? $admin,
                         $outcome['catatan'],
                         $outcome['final_at'],
+                    );
+                }
+
+                if ($status === RequestStatus::PerluRevisi) {
+                    $revisedAt = $receivedAt->addMinutes(15);
+                    if ($revisedAt->greaterThan($now)) {
+                        $revisedAt = $now;
+                    }
+
+                    $statusLogs[] = $this->statusLogRow(
+                        $serviceRequest,
+                        RequestStatus::Diterima,
+                        RequestStatus::PerluRevisi,
+                        $admin,
+                        $outcome['catatan'],
+                        $revisedAt,
                     );
                 }
 
@@ -612,6 +641,10 @@ class DemoDataSeeder extends Seeder
                     $this->randomBetween(20, max(25, $ageMinutes - 10)),
                 );
                 $outcome['catatan'] = $this->pick(self::CANCELLATION_NOTES);
+                break;
+
+            case RequestStatus::PerluRevisi:
+                $outcome['catatan'] = 'Foto KTP atau pas foto 3x4 belum sesuai ketentuan, mohon diperbaiki.';
                 break;
 
             case RequestStatus::Diterima:

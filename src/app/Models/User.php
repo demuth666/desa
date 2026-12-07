@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\EducationLevel;
 use App\Enums\UserRole;
+use App\Enums\VillageDivision;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,9 +30,17 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'bidang',
         'nik',
         'no_hp',
         'alamat',
+        'npwp',
+        'pendidikan_terakhir',
+        'foto_ktp_path',
+        'pas_foto_biru_path',
+        'pas_foto_merah_path',
+        'foto_npwp_path',
+        'dokumen_pendidikan_path',
         'is_active',
     ];
 
@@ -55,6 +65,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'bidang' => VillageDivision::class,
+            'pendidikan_terakhir' => EducationLevel::class,
             'is_active' => 'boolean',
         ];
     }

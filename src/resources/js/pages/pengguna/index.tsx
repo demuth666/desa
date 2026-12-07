@@ -20,6 +20,8 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Pengguna', href: '/pengguna' }]
 
 const roleStyles: Record<UserRole, string> = {
     admin: 'bg-primary-soft text-primary',
+    bidang_umum: 'bg-selesai-bg text-selesai-fg',
+    admin_bidang: 'bg-diproses-bg text-diproses-fg',
     perangkat_desa: 'bg-diproses-bg text-diproses-fg',
     kepala_desa: 'bg-accent-soft text-accent-ink',
     warga: 'bg-muted text-secondary-foreground',
@@ -134,7 +136,12 @@ export default function PenggunaIndex({ users }: PenggunaIndexProps) {
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <RoleBadge role={user.role} label={user.role_label} />
+                                                    <div className="space-y-1">
+                                                        <RoleBadge role={user.role} label={user.role_label} />
+                                                        {user.bidang_label && user.role === 'admin_bidang' && (
+                                                            <p className="text-muted-foreground text-xs">{user.bidang_label}</p>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="space-y-0.5">
