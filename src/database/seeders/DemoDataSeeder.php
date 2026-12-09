@@ -13,6 +13,7 @@ use App\Models\RequestStatusLog;
 use App\Models\SatisfactionSurvey;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Models\Village;
 use App\Support\ServiceRequestRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -73,18 +74,19 @@ class DemoDataSeeder extends Seeder
      * @var array<string, int>
      */
     private const LETTER_TYPE_WEIGHTS = [
-        'PENGANTAR_KTP_KK' => 15,
-        'DOMISILI' => 14,
-        'SKTM' => 13,
+        'PENGANTAR_KTP_KK' => 14,
+        'DOMISILI' => 13,
+        'SKTM' => 12,
         'USAHA' => 10,
         'PENGANTAR_SKCK' => 8,
         'BELUM_MENIKAH' => 7,
-        'PENGHASILAN_SERBAGUNA' => 8,
-        'KEHILANGAN_KEBAKARAN' => 6,
-        'LUAR_KOTA' => 6,
+        'PENGHASILAN' => 6,
+        'SERBAGUNA' => 6,
+        'KEHILANGAN' => 5,
+        'KEBAKARAN' => 4,
+        'LUAR_KOTA' => 5,
         'BEDA_NAMA' => 5,
         'TANAH_BANGUNAN' => 5,
-        'AHLI_WARIS' => 3,
     ];
 
     /**
@@ -98,10 +100,11 @@ class DemoDataSeeder extends Seeder
         'BELUM_MENIKAH' => ['Persyaratan melamar pekerjaan', 'Administrasi pendaftaran kerja'],
         'PENGANTAR_SKCK' => ['Persyaratan melamar pekerjaan', 'Pendaftaran seleksi instansi'],
         'TANAH_BANGUNAN' => ['Keperluan jual beli tanah', 'Pengurusan izin bangunan'],
-        'AHLI_WARIS' => ['Pengurusan warisan keluarga', 'Administrasi peralihan hak'],
         'BEDA_NAMA' => ['Perbaikan data dokumen', 'Persyaratan administrasi sekolah'],
-        'PENGHASILAN_SERBAGUNA' => ['Persyaratan beasiswa', 'Administrasi pengajuan kredit', 'Keperluan pendaftaran sekolah'],
-        'KEHILANGAN_KEBAKARAN' => ['Laporan kehilangan dokumen', 'Persyaratan pengajuan asuransi'],
+        'PENGHASILAN' => ['Persyaratan beasiswa', 'Administrasi pengajuan kredit'],
+        'SERBAGUNA' => ['Keperluan administrasi umum', 'Persyaratan pendaftaran sekolah'],
+        'KEHILANGAN' => ['Laporan kehilangan dokumen', 'Pengurusan penggantian kartu identitas'],
+        'KEBAKARAN' => ['Persyaratan klaim asuransi', 'Pengajuan bantuan musibah kebakaran'],
         'LUAR_KOTA' => ['Keperluan perjalanan dinas', 'Persyaratan menginap di luar kota'],
     ];
 
@@ -176,19 +179,27 @@ class DemoDataSeeder extends Seeder
     private function seedResidents(): Collection
     {
         $residents = new Collection;
+        $villages = Village::query()->orderBy('id')->get();
         // Hash once; the hashed cast leaves an already hashed value untouched.
         $password = Hash::make('password');
 
         foreach (self::RESIDENTS as $index => $resident) {
+            /** @var Village|null $village */
+            $village = $villages->isNotEmpty()
+                ? $villages->get($index % $villages->count())
+                : null;
+            $villageName = $village?->nama ?? 'Desa Sukamaju';
+
             $residents->push(User::query()->firstOrCreate(
                 ['email' => sprintf('warga%02d@simpel-desa.test', $index + 1)],
                 [
                     'name' => $resident['nama'],
                     'password' => $password,
                     'role' => UserRole::Warga,
+                    'desa_id' => $village?->getKey(),
                     'nik' => $this->residentNik($index),
                     'no_hp' => $this->residentPhone($index),
-                    'alamat' => $resident['alamat'].', Desa Sukamaju, Kabupaten Sumedang',
+                    'alamat' => $resident['alamat'].', '.$villageName.', Kabupaten Sumedang',
                     'is_active' => true,
                     'email_verified_at' => now(),
                 ],
@@ -214,10 +225,12 @@ class DemoDataSeeder extends Seeder
 
         $weights = array_intersect_key(self::LETTER_TYPE_WEIGHTS, $letterTypes->all());
 
+        $villages = Village::query()->orderBy('id')->get();
         $officers = User::query()
             ->where('role', UserRole::PerangkatDesa)
             ->orderBy('id')
             ->get();
+        $officersByVillage = $officers->groupBy('desa_id');
 
         $admin = User::query()->where('role', UserRole::Admin)->orderBy('id')->firstOrFail();
         $walkIns = $this->walkInIdentities();
@@ -229,9 +242,11 @@ class DemoDataSeeder extends Seeder
         DB::transaction(function () use (
             $now,
             $residents,
+            $villages,
             $letterTypes,
             $weights,
             $officers,
+            $officersByVillage,
             $admin,
             $walkIns,
             &$usedDuplicateKeys,
@@ -250,6 +265,13 @@ class DemoDataSeeder extends Seeder
                 } else {
                     [$source, $identity] = $this->pickIdentity($residents, $walkIns);
                 }
+
+                $desaId = $identity['user']?->desa_id
+                    ?? ($villages->isNotEmpty() ? $villages->get($index % $villages->count())?->getKey() : null);
+
+                $villageOfficers = $desaId !== null && $officersByVillage->has($desaId)
+                    ? $officersByVillage->get($desaId)
+                    : $officers;
 
                 $slaMinutes = $letterType->sla_jam * 60;
 
@@ -282,10 +304,10 @@ class DemoDataSeeder extends Seeder
 
                 $status = $outcome['status'];
                 $officer = match ($status) {
-                    RequestStatus::Diproses, RequestStatus::Selesai => $this->pick($officers->all()),
+                    RequestStatus::Diproses, RequestStatus::Selesai => $this->pick($villageOfficers->all()),
                     // Rejection can happen before an officer takes the request,
                     // so only rejected rows with a processing time get one.
-                    RequestStatus::Ditolak => $outcome['diproses_at'] === null ? null : $this->pick($officers->all()),
+                    RequestStatus::Ditolak => $outcome['diproses_at'] === null ? null : $this->pick($villageOfficers->all()),
                     RequestStatus::Diterima, RequestStatus::PerluRevisi, RequestStatus::Dibatalkan => null,
                 };
 
@@ -301,6 +323,7 @@ class DemoDataSeeder extends Seeder
                 $serviceRequest = ServiceRequest::query()->create([
                     'nomor' => $this->nextNumber($receivedAt, $numberSequences),
                     'user_id' => $identity['user']?->getKey(),
+                    'desa_id' => $desaId,
                     'nama_pemohon' => $identity['nama'],
                     'nik_pemohon' => $identity['nik'],
                     'no_hp_pemohon' => $identity['no_hp'],

@@ -23,7 +23,7 @@ it('shares navigation items according to the user role', function (string $roleV
 })->with([
     'admin' => [
         UserRole::Admin->value,
-        ['Dashboard', 'Permohonan', 'Input manual', 'Rekap', 'Impor CSV', 'Jenis surat', 'Pengguna'],
+        ['Dashboard', 'Permohonan', 'Input manual', 'Rekap', 'Impor CSV', 'Desa', 'Jenis surat', 'Pengguna'],
         'dashboard',
     ],
     'perangkat desa' => [
@@ -76,6 +76,7 @@ it('renders a placeholder page for every navigation item', function (string $rol
     'ajukan permohonan' => [UserRole::Warga->value, '/permohonan-saya/create', 'permohonan-saya/create'],
     'rekap' => [UserRole::KepalaDesa->value, '/rekap', 'rekap/index'],
     'impor csv' => [UserRole::PerangkatDesa->value, '/impor', 'impor/index'],
+    'desa' => [UserRole::Admin->value, '/desa', 'desa/index'],
     'jenis surat' => [UserRole::Admin->value, '/jenis-surat', 'jenis-surat/index'],
     'pengguna' => [UserRole::Admin->value, '/pengguna', 'pengguna/index'],
 ]);

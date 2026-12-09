@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\ServiceRequest;
 
+use App\Enums\UserRole;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
+use App\Models\Village;
 use App\Support\RequestDocuments;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,7 +31,18 @@ class StoreManualServiceRequestRequest extends FormRequest
     {
         $documentValidation = RequestDocuments::validationRules($this->selectedLetterType(), false);
 
+        $actor = $this->user();
+        $requiresVillage = $actor !== null
+            && $actor->role === UserRole::Admin
+            && Village::query()->where('is_active', true)->exists();
+
         return array_merge([
+            'desa_id' => [
+                Rule::requiredIf($requiresVillage),
+                'nullable',
+                'integer',
+                Rule::exists(Village::class, 'id')->where('is_active', true),
+            ],
             'nama_pemohon' => ['required', 'string', 'max:255'],
             'nik_pemohon' => ['required', 'string', 'digits:16'],
             'no_hp_pemohon' => ['required', 'string', 'max:20'],
@@ -51,6 +64,9 @@ class StoreManualServiceRequestRequest extends FormRequest
         $documentValidation = RequestDocuments::validationRules($this->selectedLetterType(), false);
 
         return array_merge([
+            'desa_id.required' => 'Desa tujuan wajib dipilih.',
+            'desa_id.integer' => 'Desa yang dipilih tidak valid.',
+            'desa_id.exists' => 'Desa yang dipilih tidak ditemukan atau tidak aktif.',
             'nama_pemohon.required' => 'Nama pemohon wajib diisi.',
             'nama_pemohon.string' => 'Nama pemohon harus berupa teks.',
             'nama_pemohon.max' => 'Nama pemohon maksimal 255 karakter.',

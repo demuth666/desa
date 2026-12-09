@@ -15,9 +15,9 @@ enum VillageDivision: string
     {
         return match ($this) {
             self::Umum => 'Bidang Umum',
-            self::Pemerintahan => 'Bidang Pemerintahan',
-            self::Kesejahteraan => 'Bidang Kesejahteraan',
-            self::Pelayanan => 'Bidang Pelayanan',
+            self::Pemerintahan => 'Kasi Pemerintahan',
+            self::Kesejahteraan => 'Kasi Kesejahteraan',
+            self::Pelayanan => 'Kasi Pelayanan',
         };
     }
 
@@ -31,7 +31,12 @@ enum VillageDivision: string
                 'value' => $division->value,
                 'label' => $division->label(),
             ],
-            self::cases(),
+            [
+                self::Pemerintahan,
+                self::Pelayanan,
+                self::Kesejahteraan,
+                self::Umum,
+            ],
         );
     }
 }

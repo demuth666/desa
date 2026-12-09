@@ -11,6 +11,7 @@ use App\Enums\VillageDivision;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -31,6 +32,7 @@ class User extends Authenticatable
         'password',
         'role',
         'bidang',
+        'desa_id',
         'nik',
         'no_hp',
         'alamat',
@@ -74,6 +76,19 @@ class User extends Authenticatable
     public function hasAnyRole(UserRole ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    public function isVillageScoped(): bool
+    {
+        return $this->role !== UserRole::Admin && $this->desa_id !== null;
+    }
+
+    /**
+     * @return BelongsTo<Village, $this>
+     */
+    public function village(): BelongsTo
+    {
+        return $this->belongsTo(Village::class, 'desa_id');
     }
 
     /**

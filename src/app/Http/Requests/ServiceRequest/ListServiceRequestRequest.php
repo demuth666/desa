@@ -9,6 +9,7 @@ use App\Enums\RequestStatus;
 use App\Enums\VillageDivision;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
+use App\Models\Village;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,7 @@ class ListServiceRequestRequest extends FormRequest
             ],
             'sumber' => ['nullable', Rule::enum(RequestSource::class)],
             'bidang' => ['nullable', Rule::enum(VillageDivision::class)],
+            'desa_id' => ['nullable', 'integer', Rule::exists(Village::class, 'id')],
         ];
     }
 
@@ -51,6 +53,8 @@ class ListServiceRequestRequest extends FormRequest
             'jenis_surat_id.exists' => 'Jenis surat yang dipilih tidak ditemukan.',
             'sumber.enum' => 'Sumber permohonan yang dipilih tidak valid.',
             'bidang.enum' => 'Bidang yang dipilih tidak valid.',
+            'desa_id.integer' => 'Desa yang dipilih tidak valid.',
+            'desa_id.exists' => 'Desa yang dipilih tidak ditemukan.',
         ];
     }
 }

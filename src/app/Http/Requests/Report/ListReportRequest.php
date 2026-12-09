@@ -10,6 +10,7 @@ use App\Enums\UserRole;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Models\Village;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,6 +44,7 @@ class ListReportRequest extends FormRequest
                 Rule::exists(User::class, 'id')->whereIn('role', UserRole::officerRoleValues()),
             ],
             'keterlambatan' => ['nullable', Rule::enum(LatenessFilter::class)],
+            'desa_id' => ['nullable', 'integer', Rule::exists(Village::class, 'id')],
         ];
     }
 
@@ -66,6 +68,8 @@ class ListReportRequest extends FormRequest
             'petugas_id.integer' => 'Petugas yang dipilih tidak valid.',
             'petugas_id.exists' => 'Petugas yang dipilih tidak ditemukan.',
             'keterlambatan.enum' => 'Filter keterlambatan yang dipilih tidak valid.',
+            'desa_id.integer' => 'Desa yang dipilih tidak valid.',
+            'desa_id.exists' => 'Desa yang dipilih tidak ditemukan.',
         ];
     }
 }

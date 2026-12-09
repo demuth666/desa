@@ -49,6 +49,7 @@ class CreateServiceRequest
         array $documents = [],
         ?string $alamatPemohon = null,
         array $profileDocuments = [],
+        ?int $desaId = null,
     ): ServiceRequest {
         $receivedAt = $diterimaAt === null
             ? CarbonImmutable::now()
@@ -77,11 +78,15 @@ class CreateServiceRequest
                     $documents,
                     $alamatPemohon,
                     $profileDocuments,
+                    $desaId,
                     &$storedPaths,
                 ): ServiceRequest {
+                    $resolvedDesaId = $desaId ?? $requester?->desa_id ?? $actor->desa_id;
+
                     $serviceRequest = ServiceRequest::query()->create([
                         'nomor' => $this->nextNumber($receivedAt),
                         'user_id' => $requester?->getKey(),
+                        'desa_id' => $resolvedDesaId,
                         'nama_pemohon' => $namaPemohon,
                         'nik_pemohon' => $nikPemohon,
                         'no_hp_pemohon' => $noHpPemohon,

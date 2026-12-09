@@ -33,16 +33,23 @@ class ServiceRequestPolicy
      */
     public function view(User $user, ServiceRequest $serviceRequest): bool
     {
+        if ($user->role === UserRole::Admin) {
+            return true;
+        }
+
         if ($user->hasAnyRole(
-            UserRole::Admin,
             UserRole::PerangkatDesa,
             UserRole::BidangUmum,
             UserRole::KepalaDesa,
         )) {
-            return true;
+            return $this->sameVillage($user, $serviceRequest);
         }
 
         if ($user->role === UserRole::AdminBidang) {
+            if (! $this->sameVillage($user, $serviceRequest)) {
+                return false;
+            }
+
             return $user->bidang === null
                 || $serviceRequest->bidang === null
                 || $serviceRequest->bidang === $user->bidang;
@@ -85,6 +92,10 @@ class ServiceRequestPolicy
             return false;
         }
 
+        if (! $this->sameVillage($user, $serviceRequest)) {
+            return false;
+        }
+
         if ($user->role === UserRole::AdminBidang && $user->bidang !== null && $serviceRequest->bidang !== null) {
             return $serviceRequest->bidang === $user->bidang;
         }
@@ -98,7 +109,8 @@ class ServiceRequestPolicy
     public function verifyDocuments(User $user, ServiceRequest $serviceRequest): bool
     {
         return $user->hasAnyRole(UserRole::Admin, UserRole::PerangkatDesa, UserRole::BidangUmum)
-            && ! $serviceRequest->status->isFinal();
+            && ! $serviceRequest->status->isFinal()
+            && $this->sameVillage($user, $serviceRequest);
     }
 
     /**
@@ -156,5 +168,14 @@ class ServiceRequestPolicy
     {
         return $user->hasAnyRole(UserRole::Warga)
             && $serviceRequest->isSurveyableBy($user);
+    }
+
+    private function sameVillage(User $user, ServiceRequest $serviceRequest): bool
+    {
+        if ($user->role === UserRole::Admin || $user->desa_id === null) {
+            return true;
+        }
+
+        return $serviceRequest->desa_id === $user->desa_id;
     }
 }

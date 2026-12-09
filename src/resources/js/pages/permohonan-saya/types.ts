@@ -25,6 +25,7 @@ export interface RequestMessageItem {
 export interface OwnRequestSummary {
     id: number;
     nomor: string;
+    desa_nama?: string | null;
     jenis_surat: string;
     bidang: VillageDivision | null;
     bidang_label: string | null;
@@ -62,6 +63,7 @@ export interface LetterTypeOption {
 
 export interface ApplicantProfile {
     nama: string;
+    desa_nama?: string | null;
     nik: string;
     nik_lengkap: string | null;
     no_hp: string | null;
@@ -83,6 +85,7 @@ export interface SurveySummary {
 export interface OwnRequestDetail {
     id: number;
     nomor: string;
+    desa_nama?: string | null;
     jenis_surat: {
         nama: string;
     };

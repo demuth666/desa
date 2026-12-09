@@ -536,6 +536,12 @@ export default function PermohonanSayaCreate({ letterTypes, applicant }: Permoho
                                                 <dt className="text-muted-foreground text-xs">Nama lengkap</dt>
                                                 <dd className="mt-0.5 text-sm font-medium">{applicant.nama}</dd>
                                             </div>
+                                            {applicant.desa_nama && (
+                                                <div>
+                                                    <dt className="text-muted-foreground text-xs">Desa tujuan</dt>
+                                                    <dd className="mt-0.5 text-sm font-medium">{applicant.desa_nama}</dd>
+                                                </div>
+                                            )}
                                             <div>
                                                 <dt className="text-muted-foreground text-xs">NIK</dt>
                                                 <dd className="mt-0.5 text-sm font-medium tabular-nums">{applicant.nik_lengkap ?? applicant.nik}</dd>

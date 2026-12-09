@@ -10,6 +10,7 @@ use App\Actions\ResubmitRevisedServiceRequest;
 use App\Enums\RequestMessageType;
 use App\Enums\RequestSource;
 use App\Enums\VerificationStatus;
+use App\Enums\VillageDivision;
 use App\Exceptions\InvalidStatusTransition;
 use App\Http\Requests\ServiceRequest\ResubmitServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\StoreOwnServiceRequestRequest;
@@ -55,6 +56,7 @@ class OwnServiceRequestController extends Controller
             ->whereBelongsTo($user)
             ->with([
                 'letterType:id,nama,bidang',
+                'village:id,nama',
                 'satisfactionSurvey',
                 'statusLogs' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
             ])
@@ -69,6 +71,7 @@ class OwnServiceRequestController extends Controller
                 return [
                     'id' => $serviceRequest->id,
                     'nomor' => $serviceRequest->nomor,
+                    'desa_nama' => $serviceRequest->village?->nama,
                     'jenis_surat' => $serviceRequest->letterType->nama,
                     'bidang' => $division?->value,
                     'bidang_label' => $division?->label(),
@@ -103,6 +106,7 @@ class OwnServiceRequestController extends Controller
 
         /** @var User $user */
         $user = $request->user();
+        $user->loadMissing('village:id,nama,kecamatan');
 
         $letterTypes = LetterType::query()
             ->where('is_active', true)
@@ -112,8 +116,8 @@ class OwnServiceRequestController extends Controller
                 'id' => $letterType->id,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
-                'bidang' => $letterType->bidang?->value ?? 'pelayanan',
-                'bidang_label' => $letterType->bidang?->label() ?? 'Bidang Pelayanan',
+                'bidang' => $letterType->bidang?->value ?? VillageDivision::Pelayanan->value,
+                'bidang_label' => $letterType->bidang?->label() ?? VillageDivision::Pelayanan->label(),
                 'warna_pas_foto' => $letterType->warna_pas_foto?->value ?? 'tidak_perlu',
                 'warna_pas_foto_label' => $letterType->warna_pas_foto?->label() ?? 'Tidak diperlukan',
                 'dokumen_persyaratan' => $letterType->requiredDocuments(),
@@ -123,6 +127,7 @@ class OwnServiceRequestController extends Controller
             'letterTypes' => $letterTypes,
             'applicant' => [
                 'nama' => $user->name,
+                'desa_nama' => $user->village?->nama,
                 'nik' => Nik::mask($user->nik),
                 'nik_lengkap' => $user->nik,
                 'no_hp' => $user->no_hp,
@@ -159,6 +164,7 @@ class OwnServiceRequestController extends Controller
             documents: RequestDocuments::extractUploads($request, $letterType),
             alamatPemohon: $user->alamat,
             profileDocuments: RequestDocuments::extractProfileAttachments($request, $letterType, $user),
+            desaId: $user->desa_id,
         );
 
         return to_route('permohonan-saya.show', $serviceRequest)
@@ -174,6 +180,7 @@ class OwnServiceRequestController extends Controller
 
         $serviceRequest->load([
             'letterType:id,nama,bidang',
+            'village:id,nama',
             'officer:id,name',
             'generalVerifier:id,name',
             'satisfactionSurvey',
@@ -193,6 +200,7 @@ class OwnServiceRequestController extends Controller
             'request' => [
                 'id' => $serviceRequest->id,
                 'nomor' => $serviceRequest->nomor,
+                'desa_nama' => $serviceRequest->village?->nama,
                 'jenis_surat' => [
                     'nama' => $serviceRequest->letterType->nama,
                 ],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Dashboard;
 
+use App\Models\Village;
 use App\Services\MetricsFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -32,6 +33,7 @@ class DashboardFilterRequest extends FormRequest
                 'after_or_equal:start',
                 'before_or_equal:today',
             ],
+            'desa_id' => ['nullable', 'integer', Rule::exists(Village::class, 'id')],
         ];
     }
 
@@ -49,6 +51,8 @@ class DashboardFilterRequest extends FormRequest
             'end.date_format' => 'Tanggal akhir harus memakai format tahun-bulan-hari.',
             'end.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
             'end.before_or_equal' => 'Tanggal akhir tidak boleh melewati hari ini.',
+            'desa_id.integer' => 'Desa yang dipilih tidak valid.',
+            'desa_id.exists' => 'Desa yang dipilih tidak ditemukan.',
         ];
     }
 
@@ -57,11 +61,28 @@ class DashboardFilterRequest extends FormRequest
         return (string) ($this->validated('period') ?? 'month');
     }
 
+    public function resolvedVillageId(): ?int
+    {
+        $user = $this->user();
+
+        if ($user !== null && $user->isVillageScoped()) {
+            return $user->desa_id;
+        }
+
+        $desaId = $this->validated('desa_id');
+
+        return is_numeric($desaId) ? (int) $desaId : null;
+    }
+
     public function toMetricsFilter(): MetricsFilter
     {
         [$start, $end] = $this->range();
 
-        return new MetricsFilter(start: $start, end: $end);
+        return new MetricsFilter(
+            start: $start,
+            end: $end,
+            villageId: $this->resolvedVillageId(),
+        );
     }
 
     /**

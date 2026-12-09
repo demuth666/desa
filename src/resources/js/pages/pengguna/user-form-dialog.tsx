@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { type UserRole } from '@/types';
+import { type SelectOption, type UserRole, type VillageOption } from '@/types';
 import { useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type FormEventHandler } from 'react';
@@ -20,16 +20,18 @@ const roleOptions: Array<{ value: UserRole; label: string }> = [
     { value: 'warga', label: 'Warga' },
 ];
 
-const divisionOptions: Array<{ value: string; label: string }> = [
-    { value: 'pemerintahan', label: 'Bidang Pemerintahan' },
-    { value: 'kesejahteraan', label: 'Bidang Kesejahteraan' },
-    { value: 'pelayanan', label: 'Bidang Pelayanan' },
+const defaultDivisionOptions: Array<{ value: string; label: string }> = [
+    { value: 'pemerintahan', label: 'Kasi Pemerintahan' },
+    { value: 'pelayanan', label: 'Kasi Pelayanan' },
+    { value: 'kesejahteraan', label: 'Kasi Kesejahteraan' },
     { value: 'umum', label: 'Bidang Umum' },
 ];
 
 interface UserFormDialogProps {
     user: ManagedUser | null;
     isSelf: boolean;
+    villages: VillageOption[];
+    divisions?: SelectOption[];
     onClose: () => void;
 }
 
@@ -38,6 +40,7 @@ interface UserFormData {
     email: string;
     role: UserRole;
     bidang: string;
+    desa_id: string;
     nik: string;
     no_hp: string;
     alamat: string;
@@ -46,12 +49,14 @@ interface UserFormData {
     [key: string]: string;
 }
 
-export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
+export function UserFormDialog({ user, isSelf, villages, divisions, onClose }: UserFormDialogProps) {
+    const divisionOptions = divisions && divisions.length > 0 ? divisions : defaultDivisionOptions;
     const { data, setData, post, put, processing, errors, transform } = useForm<UserFormData>({
         name: user?.name ?? '',
         email: user?.email ?? '',
         role: user?.role ?? 'perangkat_desa',
         bidang: user?.bidang ?? '',
+        desa_id: user?.desa_id ? String(user.desa_id) : '',
         nik: '',
         no_hp: user?.no_hp ?? '',
         alamat: user?.alamat ?? '',
@@ -59,6 +64,7 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
         password_confirmation: '',
     });
 
+    const isAdmin = data.role === 'admin';
     const isWarga = data.role === 'warga';
     const isAdminBidang = data.role === 'admin_bidang';
     const hasExistingNik = Boolean(user && user.nik_tersamar !== '-');
@@ -73,6 +79,10 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
         if (role !== 'admin_bidang') {
             setData('bidang', '');
         }
+
+        if (role === 'admin') {
+            setData('desa_id', '');
+        }
     };
 
     const submit: FormEventHandler = (event) => {
@@ -84,6 +94,7 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
                 email: formData.email,
                 role: formData.role,
                 bidang: formData.role === 'admin_bidang' && formData.bidang ? formData.bidang : null,
+                desa_id: formData.role === 'admin' ? null : formData.desa_id || null,
                 nik: formData.nik,
                 no_hp: formData.no_hp,
                 alamat: formData.alamat,
@@ -96,6 +107,12 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
 
             return;
         }
+
+        transform((formData) => ({
+            ...formData,
+            bidang: formData.role === 'admin_bidang' && formData.bidang ? formData.bidang : null,
+            desa_id: formData.role === 'admin' ? null : formData.desa_id || null,
+        }));
 
         post(route('pengguna.store'), {
             preserveScroll: true,
@@ -192,6 +209,32 @@ export function UserFormDialog({ user, isSelf, onClose }: UserFormDialogProps) {
                             />
                             <InputError message={errors.no_hp} />
                         </div>
+
+                        {!isAdmin && (
+                            <div className="grid gap-2 sm:col-span-2">
+                                <Label htmlFor="desa_id">Desa</Label>
+                                <Select
+                                    value={data.desa_id || undefined}
+                                    onValueChange={(value) => setData('desa_id', value)}
+                                    disabled={processing || villages.length === 0}
+                                >
+                                    <SelectTrigger id="desa_id" aria-invalid={errors.desa_id ? true : undefined} aria-required="true">
+                                        <SelectValue placeholder={villages.length === 0 ? 'Belum ada desa terdaftar' : 'Pilih desa'} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {villages.map((village) => (
+                                            <SelectItem key={village.id} value={String(village.id)}>
+                                                {village.is_active === false ? `${village.nama} (nonaktif)` : village.nama}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-muted-foreground text-sm">
+                                    Pengguna hanya dapat mengajukan atau menangani permohonan surat pada desa yang dipilih.
+                                </p>
+                                <InputError message={errors.desa_id} />
+                            </div>
+                        )}
 
                         {isAdminBidang && (
                             <div className="grid gap-2 sm:col-span-2">

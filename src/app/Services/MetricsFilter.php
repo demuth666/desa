@@ -33,6 +33,7 @@ final readonly class MetricsFilter
         public ?RequestStatus $status = null,
         ?string $search = null,
         public ?LatenessFilter $lateness = null,
+        public ?int $villageId = null,
     ) {
         $timezone = (string) config('app.timezone');
 

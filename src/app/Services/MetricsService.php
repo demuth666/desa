@@ -782,7 +782,12 @@ final class MetricsService
     private function reportQuery(MetricsFilter $filter): Builder
     {
         return $this->query($filter)
-            ->with(['letterType:id,nama', 'officer:id,name', 'satisfactionSurvey:id,permohonan_id,skor_rata'])
+            ->with([
+                'letterType:id,nama',
+                'officer:id,name',
+                'village:id,nama',
+                'satisfactionSurvey:id,permohonan_id,skor_rata',
+            ])
             ->orderByDesc('diterima_at')
             ->orderByDesc('id');
     }
@@ -816,6 +821,7 @@ final class MetricsService
         return [
             'id' => $request->getKey(),
             'nomor' => $request->nomor,
+            'desa' => $request->village?->nama,
             'nama_pemohon' => $request->nama_pemohon,
             'jenis_surat' => $request->letterType->nama,
             'petugas' => $request->officer?->name,
@@ -863,6 +869,7 @@ final class MetricsService
         return [
             'id' => $request->getKey(),
             'nomor' => $request->nomor,
+            'desa' => $request->village?->nama,
             'nama_pemohon' => $request->nama_pemohon,
             'jenis_surat' => $request->letterType->nama,
             'status' => $request->status->value,
@@ -933,6 +940,10 @@ final class MetricsService
     {
         return ServiceRequest::query()
             ->whereBetween($periodColumn, [$filter->start, $filter->end])
+            ->when(
+                $filter->villageId !== null,
+                fn (Builder $query): Builder => $query->where('desa_id', $filter->villageId),
+            )
             ->when(
                 $filter->letterTypeId !== null,
                 fn (Builder $query): Builder => $query->where('jenis_surat_id', $filter->letterTypeId),

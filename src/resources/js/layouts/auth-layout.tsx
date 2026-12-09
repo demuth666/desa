@@ -1,5 +1,4 @@
 import AppLogoIcon from '@/components/app-logo-icon';
-import { SealStamp } from '@/components/seal-stamp';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -46,16 +45,9 @@ export default function AuthLayout({ children, title, description }: AuthLayoutP
             <main className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
                 <div className="w-full max-w-[440px]">
                     <Card>
-                        <CardHeader className="px-6 pt-6 pb-6 sm:px-8 sm:pt-7 sm:pb-6">
-                            <div className="flex items-start justify-between gap-5">
-                                <div className="min-w-0">
-                                    <h1 className="font-display text-[28px] leading-[1.12] font-medium tracking-[-0.015em] sm:text-[30px]">
-                                        {title}
-                                    </h1>
-                                    <CardDescription className="mt-2">{description}</CardDescription>
-                                </div>
-                                <SealStamp size="sm" className="mt-0.5 shrink-0 max-[389px]:hidden" />
-                            </div>
+                        <CardHeader className="gap-2 px-6 pt-6 pb-6 sm:px-8 sm:pt-7 sm:pb-6">
+                            <h1 className="font-display text-[28px] leading-[1.12] font-medium tracking-[-0.015em] sm:text-[30px]">{title}</h1>
+                            <CardDescription>{description}</CardDescription>
                         </CardHeader>
                         <CardContent className="px-6 pb-7 sm:px-8 sm:pb-8">{children}</CardContent>
                     </Card>

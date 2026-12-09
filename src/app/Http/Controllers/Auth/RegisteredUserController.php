@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use App\Models\Village;
 use App\Services\NavigationService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,17 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('auth/register');
+        return Inertia::render('auth/register', [
+            'villages' => Village::query()
+                ->where('is_active', true)
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'kecamatan'])
+                ->map(static fn (Village $village): array => [
+                    'id' => $village->id,
+                    'nama' => $village->nama,
+                    'kecamatan' => $village->kecamatan,
+                ]),
+        ]);
     }
 
     /**

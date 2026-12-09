@@ -61,7 +61,7 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                     eyebrow={request.nomor}
                     title={request.jenis_surat.nama}
                     status={<StatusBadge status={request.status} />}
-                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)} · Sumber ${request.sumber_label}${request.bidang_label ? ` · ${request.bidang_label}` : ''}.`}
+                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)}${request.desa_nama ? ` · ${request.desa_nama}` : ''} · Sumber ${request.sumber_label}${request.bidang_label ? ` · ${request.bidang_label}` : ''}.`}
                     actions={
                         <Button asChild variant="outline" className="w-full sm:w-auto">
                             <Link href={route('permohonan.index')}>Kembali ke daftar</Link>
@@ -148,8 +148,9 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
                                     <InfoItem label="Nomor permohonan">
                                         <span className="tabular-nums">{request.nomor}</span>
                                     </InfoItem>
+                                    {request.desa_nama && <InfoItem label="Desa">{request.desa_nama}</InfoItem>}
                                     <InfoItem label="Jenis surat">{request.jenis_surat.nama}</InfoItem>
-                                    <InfoItem label="Bidang pengelola">{request.bidang_label ?? 'Bidang Pelayanan'}</InfoItem>
+                                    <InfoItem label="Bidang pengelola">{request.bidang_label ?? 'Kasi Pelayanan'}</InfoItem>
                                     <InfoItem label="Sumber">{request.sumber_label}</InfoItem>
                                     <InfoItem label="Diterima">{formatDateTimeWib(request.diterima_at)}</InfoItem>
                                     <InfoItem label="Batas waktu">{formatDateTimeWib(request.due_at)}</InfoItem>

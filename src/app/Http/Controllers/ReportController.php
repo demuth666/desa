@@ -11,6 +11,7 @@ use App\Exports\ReportExport;
 use App\Http\Requests\Report\ListReportRequest;
 use App\Models\LetterType;
 use App\Models\User;
+use App\Models\Village;
 use App\Services\MetricsService;
 use App\Services\ReportFilterFactory;
 use Inertia\Inertia;
@@ -28,14 +29,31 @@ class ReportController extends Controller
         ReportFilterFactory $reportFilterFactory,
         MetricsService $metrics,
     ): Response {
+        /** @var User $actor */
+        $actor = $request->user();
         $data = $request->validated();
-        $criteria = $reportFilterFactory->build($data);
+        $forcedVillageId = $actor->isVillageScoped() ? $actor->desa_id : null;
+        $criteria = $reportFilterFactory->build($data, $forcedVillageId);
         $filter = $criteria->filter;
+
+        $villages = $actor->role === UserRole::Admin
+            ? Village::query()
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'is_active'])
+                ->map(static fn (Village $village): array => [
+                    'id' => $village->id,
+                    'nama' => $village->nama,
+                    'is_active' => $village->is_active,
+                ])
+                ->all()
+            : [];
 
         return Inertia::render('rekap/index', [
             'requests' => $metrics->reportRows($filter),
             'summary' => $metrics->summary($filter),
             'periodLabel' => $criteria->label(),
+            'canFilterVillage' => $actor->role === UserRole::Admin,
+            'villages' => $villages,
             'filters' => [
                 'periode' => $criteria->period,
                 'start' => $filter->start->toDateString(),
@@ -45,6 +63,9 @@ class ReportController extends Controller
                 'status' => isset($data['status']) ? (string) $data['status'] : '',
                 'petugas_id' => isset($data['petugas_id']) ? (string) $data['petugas_id'] : '',
                 'keterlambatan' => isset($data['keterlambatan']) ? (string) $data['keterlambatan'] : '',
+                'desa_id' => $actor->role === UserRole::Admin && $filter->villageId !== null
+                    ? (string) $filter->villageId
+                    : '',
             ],
             'letterTypes' => LetterType::query()
                 ->orderBy('nama')
@@ -56,6 +77,12 @@ class ReportController extends Controller
                 ]),
             'officers' => User::query()
                 ->whereIn('role', UserRole::officerRoleValues())
+                ->when(
+                    $filter->villageId !== null,
+                    fn ($query) => $query->where(function ($sub) use ($filter): void {
+                        $sub->where('desa_id', $filter->villageId)->orWhere('role', UserRole::Admin->value);
+                    }),
+                )
                 ->orderBy('name')
                 ->get(['id', 'name', 'is_active'])
                 ->map(fn (User $user): array => [
@@ -88,7 +115,10 @@ class ReportController extends Controller
         ReportFilterFactory $reportFilterFactory,
         MetricsService $metrics,
     ): BinaryFileResponse {
-        $criteria = $reportFilterFactory->build($request->validated());
+        /** @var User $actor */
+        $actor = $request->user();
+        $forcedVillageId = $actor->isVillageScoped() ? $actor->desa_id : null;
+        $criteria = $reportFilterFactory->build($request->validated(), $forcedVillageId);
         $filter = $criteria->filter;
 
         return Excel::download(

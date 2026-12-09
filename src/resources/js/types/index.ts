@@ -71,6 +71,13 @@ export interface SelectOption {
     label: string;
 }
 
+export interface VillageOption {
+    id: number;
+    nama: string;
+    kecamatan?: string | null;
+    is_active?: boolean;
+}
+
 export interface User {
     id: number;
     name: string;
@@ -81,6 +88,8 @@ export interface User {
     role_label: string;
     bidang?: VillageDivision | null;
     bidang_label?: string | null;
+    desa_id?: number | null;
+    desa_nama?: string | null;
     created_at: string;
     updated_at: string;
     [key: string]: unknown; // This allows for additional properties...

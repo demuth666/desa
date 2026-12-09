@@ -163,7 +163,12 @@ class ImportController extends Controller
                 ->with('error', implode(' ', $preview->fileErrors));
         }
 
-        $outcome = $import->handle($preview, $actor);
+        $desaId = $request->validated('desa_id');
+        $outcome = $import->handle(
+            $preview,
+            $actor,
+            is_numeric($desaId) ? (int) $desaId : null,
+        );
         $failureReportUrl = $outcome->failures === []
             ? null
             : $storeFailureReport->handle($outcome, $actor);

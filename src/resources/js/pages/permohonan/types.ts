@@ -40,6 +40,7 @@ export interface LetterTypeOption {
 export interface StaffRequestSummary {
     id: number;
     nomor: string;
+    desa_nama?: string | null;
     nama_pemohon: string;
     nik: string;
     jenis_surat: string;
@@ -60,6 +61,7 @@ export interface StaffRequestFilters {
     jenis_surat_id: string;
     sumber: string;
     bidang: string;
+    desa_id: string;
     [key: string]: string;
 }
 
@@ -68,6 +70,7 @@ export type TransitionTarget = ServiceRequestStatus;
 export interface StaffRequestDetail {
     id: number;
     nomor: string;
+    desa_nama?: string | null;
     jenis_surat: {
         nama: string;
         dokumen_persyaratan: string[];

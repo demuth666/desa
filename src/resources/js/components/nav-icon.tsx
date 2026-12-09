@@ -1,6 +1,7 @@
-import { FilePlus2, FileText, Files, LayoutGrid, Table2, Upload, Users, type LucideIcon } from 'lucide-react';
+import { Building2, FilePlus2, FileText, Files, LayoutGrid, Table2, Upload, Users, type LucideIcon } from 'lucide-react';
 
 const icons: Record<string, LucideIcon> = {
+    'building-2': Building2,
     'file-plus': FilePlus2,
     'file-text': FileText,
     files: Files,

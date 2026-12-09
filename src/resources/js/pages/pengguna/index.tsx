@@ -4,10 +4,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
-import { type BreadcrumbItem, type SharedData, type UserRole } from '@/types';
+import { type BreadcrumbItem, type SelectOption, type SharedData, type UserRole, type VillageOption } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { CircleAlert, CircleCheck, KeyRound, LoaderCircle, LockKeyhole, Pencil, Plus, Power, PowerOff, Trash2, UserRound } from 'lucide-react';
 import { useState } from 'react';
@@ -29,11 +30,17 @@ const roleStyles: Record<UserRole, string> = {
 
 interface PenggunaIndexProps {
     users: ManagedUser[];
+    divisions?: SelectOption[];
+    villages?: VillageOption[];
+    filters?: {
+        desa_id: string;
+    };
 }
 
-export default function PenggunaIndex({ users }: PenggunaIndexProps) {
+export default function PenggunaIndex({ users, divisions = [], villages = [], filters }: PenggunaIndexProps) {
     const { auth, flash } = usePage<SharedData>().props;
     const currentUserId = auth.user.id;
+    const activeVillageFilter = filters?.desa_id ?? '';
 
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<ManagedUser | null>(null);
@@ -41,6 +48,14 @@ export default function PenggunaIndex({ users }: PenggunaIndexProps) {
     const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
 
     const activeCount = users.filter((user) => user.is_active).length;
+
+    const filterByVillage = (value: string) => {
+        router.get(
+            route('pengguna.index'),
+            value === 'all' ? {} : { desa_id: value },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
 
     const openCreate = () => {
         setEditing(null);
@@ -90,14 +105,28 @@ export default function PenggunaIndex({ users }: PenggunaIndexProps) {
                 )}
 
                 <section className="space-y-4">
-                    <div className="flex flex-col gap-1.5 lg:flex-row lg:items-baseline lg:justify-between lg:gap-6">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
                         <p className="text-muted-foreground text-sm">
                             <span className="text-foreground font-medium tabular-nums">{users.length}</span> pengguna ·{' '}
                             <span className="text-foreground font-medium tabular-nums">{activeCount}</span> aktif
                         </p>
-                        <p className="text-muted-foreground max-w-lg text-xs leading-relaxed">
-                            Hanya admin yang bisa mengelola akun. Akun dengan riwayat permohonan, status, atau survei tidak dapat dihapus.
-                        </p>
+                        {villages.length > 0 && (
+                            <div className="w-full sm:w-64">
+                                <Select value={activeVillageFilter || 'all'} onValueChange={filterByVillage}>
+                                    <SelectTrigger aria-label="Filter desa pengguna">
+                                        <SelectValue placeholder="Semua desa" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Semua desa</SelectItem>
+                                        {villages.map((village) => (
+                                            <SelectItem key={village.id} value={String(village.id)}>
+                                                {village.nama}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                     </div>
 
                     {users.length === 0 ? (
@@ -121,6 +150,7 @@ export default function PenggunaIndex({ users }: PenggunaIndexProps) {
                                         <TableRow>
                                             <TableHead>Pengguna</TableHead>
                                             <TableHead>Peran</TableHead>
+                                            <TableHead>Desa</TableHead>
                                             <TableHead>NIK dan nomor HP</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead className="text-right">Aksi</TableHead>
@@ -142,6 +172,11 @@ export default function PenggunaIndex({ users }: PenggunaIndexProps) {
                                                             <p className="text-muted-foreground text-xs">{user.bidang_label}</p>
                                                         )}
                                                     </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <span className="text-sm">
+                                                        {user.role === 'admin' ? 'Semua desa' : (user.desa_nama ?? 'Belum ditetapkan')}
+                                                    </span>
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="space-y-0.5">
@@ -180,8 +215,14 @@ export default function PenggunaIndex({ users }: PenggunaIndexProps) {
                                             <ActiveBadge active={user.is_active} />
                                         </div>
 
-                                        <div className="mt-3">
+                                        <div className="mt-3 flex flex-wrap items-center gap-2">
                                             <RoleBadge role={user.role} label={user.role_label} />
+                                            {user.bidang_label && user.role === 'admin_bidang' && (
+                                                <span className="text-muted-foreground text-xs">{user.bidang_label}</span>
+                                            )}
+                                            <span className="text-muted-foreground text-xs">
+                                                · {user.role === 'admin' ? 'Semua desa' : (user.desa_nama ?? 'Desa belum ditetapkan')}
+                                            </span>
                                         </div>
 
                                         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -212,7 +253,15 @@ export default function PenggunaIndex({ users }: PenggunaIndexProps) {
                 </section>
             </div>
 
-            {formOpen && <UserFormDialog user={editing} isSelf={editing?.id === currentUserId} onClose={closeForm} />}
+            {formOpen && (
+                <UserFormDialog
+                    user={editing}
+                    isSelf={editing?.id === currentUserId}
+                    villages={villages}
+                    divisions={divisions}
+                    onClose={closeForm}
+                />
+            )}
             {resetTarget && <ResetPasswordDialog user={resetTarget} onClose={() => setResetTarget(null)} />}
             {deleteTarget && <DeleteUserDialog user={deleteTarget} onClose={() => setDeleteTarget(null)} />}
         </AppLayout>

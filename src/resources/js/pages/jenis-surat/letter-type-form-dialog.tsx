@@ -28,9 +28,9 @@ interface LetterTypeFormData {
 }
 
 const divisionOptions: Array<{ value: VillageDivision; label: string }> = [
-    { value: 'pelayanan', label: 'Bidang Pelayanan' },
-    { value: 'pemerintahan', label: 'Bidang Pemerintahan' },
-    { value: 'kesejahteraan', label: 'Bidang Kesejahteraan' },
+    { value: 'pemerintahan', label: 'Kasi Pemerintahan' },
+    { value: 'pelayanan', label: 'Kasi Pelayanan' },
+    { value: 'kesejahteraan', label: 'Kasi Kesejahteraan' },
     { value: 'umum', label: 'Bidang Umum' },
 ];
 

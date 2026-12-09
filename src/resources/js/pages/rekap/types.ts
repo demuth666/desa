@@ -40,6 +40,7 @@ export interface ReportSummary {
 export interface ReportRow {
     id: number;
     nomor: string;
+    desa?: string | null;
     nama_pemohon: string;
     jenis_surat: string;
     petugas: string | null;
@@ -61,7 +62,8 @@ export interface ReportFilters {
     status: string;
     petugas_id: string;
     keterlambatan: string;
-    [key: string]: string;
+    desa_id?: string;
+    [key: string]: string | undefined;
 }
 
 export interface FilterOption<T extends string = string> {
@@ -88,6 +90,7 @@ export function hasReportFilters(filters: ReportFilters): boolean {
         filters.jenis_surat_id !== '' ||
         filters.status !== '' ||
         filters.petugas_id !== '' ||
-        filters.keterlambatan !== ''
+        filters.keterlambatan !== '' ||
+        (filters.desa_id ?? '') !== ''
     );
 }

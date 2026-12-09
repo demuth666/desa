@@ -10,6 +10,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SatisfactionSurveyController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VillageController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -83,6 +84,18 @@ Route::middleware(['auth', 'role:warga'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('desa', [VillageController::class, 'index'])->name('desa.index');
+    Route::post('desa', [VillageController::class, 'store'])->name('desa.store');
+    Route::put('desa/{village}', [VillageController::class, 'update'])
+        ->whereNumber('village')
+        ->name('desa.update');
+    Route::patch('desa/{village}/status', [VillageController::class, 'updateStatus'])
+        ->whereNumber('village')
+        ->name('desa.update-status');
+    Route::delete('desa/{village}', [VillageController::class, 'destroy'])
+        ->whereNumber('village')
+        ->name('desa.destroy');
+
     Route::get('jenis-surat', [LetterTypeController::class, 'index'])->name('jenis-surat.index');
     Route::post('jenis-surat', [LetterTypeController::class, 'store'])->name('jenis-surat.store');
     Route::put('jenis-surat/{letterType}', [LetterTypeController::class, 'update'])->name('jenis-surat.update');

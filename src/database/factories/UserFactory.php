@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Enums\UserRole;
 use App\Enums\VillageDivision;
 use App\Models\User;
+use App\Models\Village;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -85,6 +86,13 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Warga,
+        ]);
+    }
+
+    public function forVillage(Village $village): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'desa_id' => $village->id,
         ]);
     }
 

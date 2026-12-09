@@ -30,6 +30,7 @@ interface ProfilePageData {
     role: string;
     role_label: string;
     bidang_label: string | null;
+    desa_nama?: string | null;
     nik: string;
     no_hp: string;
     alamat: string;
@@ -148,6 +149,27 @@ export default function Profile({ mustVerifyEmail, status, profile, educationLev
                         title="Informasi profil & identitas"
                         description="Data diri di sini otomatis terisi saat Anda mengajukan permohonan surat. Bila ada kesalahan nama atau angka, perbaiki dari halaman ini."
                     />
+
+                    {(profile.desa_nama || profile.bidang_label) && (
+                        <div className="border-border bg-muted/40 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm">
+                            {profile.desa_nama && (
+                                <div>
+                                    <span className="text-muted-foreground">Desa: </span>
+                                    <span className="text-foreground font-medium">{profile.desa_nama}</span>
+                                </div>
+                            )}
+                            <div>
+                                <span className="text-muted-foreground">Peran: </span>
+                                <span className="text-foreground font-medium">{profile.role_label}</span>
+                            </div>
+                            {profile.bidang_label && (
+                                <div>
+                                    <span className="text-muted-foreground">Bidang: </span>
+                                    <span className="text-foreground font-medium">{profile.bidang_label}</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     <form onSubmit={submit} className="space-y-8">
                         <div className="grid gap-5 sm:grid-cols-2">

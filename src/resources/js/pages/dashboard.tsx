@@ -10,11 +10,12 @@ import { EmptyState } from '@/components/empty-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateRangeWib, inclusiveDayCount } from '@/lib/date';
 import { formatDecimal, formatInteger, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { BreadcrumbItem, SharedData } from '@/types';
+import type { BreadcrumbItem, SharedData, VillageOption } from '@/types';
 import type {
     DashboardAttentionItem,
     DashboardDateLimits,
@@ -36,6 +37,9 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
 
 interface DashboardProps {
     filters: DashboardFilters;
+    villages?: VillageOption[];
+    canFilterVillage?: boolean;
+    activeVillageName?: string | null;
     dateLimits: DashboardDateLimits;
     summary: DashboardSummary;
     statuses: DashboardStatusSlice[];
@@ -52,6 +56,9 @@ interface DashboardPageProps extends DashboardProps, SharedData {
 
 export default function Dashboard({
     filters,
+    villages = [],
+    canFilterVillage = false,
+    activeVillageName = null,
     dateLimits,
     summary,
     statuses,
@@ -68,10 +75,19 @@ export default function Dashboard({
     const rangeLabel = formatDateRangeWib(filters.start, filters.end);
     const dayCount = inclusiveDayCount(filters.start, filters.end);
     const trend = trends[trendMode];
-    const errorMessage = errors.period ?? errors.start ?? errors.end;
+    const errorMessage = errors.period ?? errors.start ?? errors.end ?? errors.desa_id;
+    const currentDesaId = filters.desa_id ?? '';
+    const selectedVillageName =
+        activeVillageName ??
+        (currentDesaId !== '' ? (villages.find((village) => String(village.id) === currentDesaId)?.nama ?? null) : null);
 
     const visit = (params: Record<string, string>) => {
-        router.get(route('dashboard'), params, {
+        const nextParams = { ...params };
+        if (nextParams.desa_id === '') {
+            delete nextParams.desa_id;
+        }
+
+        router.get(route('dashboard'), nextParams, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -81,11 +97,21 @@ export default function Dashboard({
     };
 
     const applyPeriod = (period: DashboardPeriod) => {
-        visit({ period });
+        visit(currentDesaId !== '' ? { period, desa_id: currentDesaId } : { period });
     };
 
     const applyCustomRange = (start: string, end: string) => {
-        visit({ period: 'custom', start, end });
+        visit(currentDesaId !== '' ? { period: 'custom', start, end, desa_id: currentDesaId } : { period: 'custom', start, end });
+    };
+
+    const applyVillage = (value: string) => {
+        const desaId = value === 'all' ? '' : value;
+        const baseParams: Record<string, string> =
+            filters.period === 'custom'
+                ? { period: 'custom', start: filters.start, end: filters.end }
+                : { period: filters.period };
+
+        visit(desaId !== '' ? { ...baseParams, desa_id: desaId } : baseParams);
     };
 
     return (
@@ -105,11 +131,28 @@ export default function Dashboard({
                             Ringkasan pelayanan
                         </h1>
                         <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">
-                            Permohonan surat desa pada {rangeLabel}, dihitung dari waktu diterima.
+                            Permohonan surat {selectedVillageName ?? 'seluruh desa'} pada {rangeLabel}, dihitung dari waktu diterima.
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                        {canFilterVillage && villages.length > 0 && (
+                            <div className="w-full sm:w-52">
+                                <Select value={currentDesaId || 'all'} onValueChange={applyVillage}>
+                                    <SelectTrigger aria-label="Filter desa dashboard">
+                                        <SelectValue placeholder="Semua desa" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Semua desa</SelectItem>
+                                        {villages.map((village) => (
+                                            <SelectItem key={village.id} value={String(village.id)}>
+                                                {village.nama}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
                         <PeriodFilter
                             period={filters.period}
                             customStart={filters.start}

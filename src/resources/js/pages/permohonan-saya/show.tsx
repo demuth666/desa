@@ -60,7 +60,7 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                     eyebrow={request.nomor}
                     title={request.jenis_surat.nama}
                     status={<StatusBadge status={request.status} />}
-                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)}${request.bidang_label ? ` · ${request.bidang_label}` : ''}.`}
+                    description={`Diterima pada ${formatDateTimeWib(request.diterima_at)}${request.desa_nama ? ` · ${request.desa_nama}` : ''}${request.bidang_label ? ` · ${request.bidang_label}` : ''}.`}
                     actions={
                         request.can_cancel ? (
                             <Button

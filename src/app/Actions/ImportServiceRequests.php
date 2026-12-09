@@ -31,10 +31,11 @@ final class ImportServiceRequests
 
     public function __construct(private readonly CreateServiceRequest $createServiceRequest) {}
 
-    public function handle(ImportPreview $preview, User $actor): ImportOutcome
+    public function handle(ImportPreview $preview, User $actor, ?int $desaId = null): ImportOutcome
     {
+        $resolvedDesaId = $actor->isVillageScoped() ? $actor->desa_id : $desaId;
         $importable = $preview->validRows();
-        $residents = $this->residentsFor($importable);
+        $residents = $this->residentsFor($importable, $resolvedDesaId);
 
         // Snapshot the preview's decisions before the batches run. A storage
         // failure turns a valid row into an invalid one, so reading the
@@ -47,9 +48,9 @@ final class ImportServiceRequests
 
         foreach (array_chunk($importable, self::BATCH_SIZE) as $batch) {
             try {
-                DB::transaction(function () use ($batch, $actor, $residents): void {
+                DB::transaction(function () use ($batch, $actor, $residents, $resolvedDesaId): void {
                     foreach ($batch as $row) {
-                        $this->importRow($row, $actor, $residents->get($row->nikPemohon));
+                        $this->importRow($row, $actor, $residents->get($row->nikPemohon), $resolvedDesaId);
                     }
                 });
 
@@ -75,7 +76,7 @@ final class ImportServiceRequests
         );
     }
 
-    private function importRow(ImportRow $row, User $actor, ?User $resident): void
+    private function importRow(ImportRow $row, User $actor, ?User $resident, ?int $desaId): void
     {
         if ($row->letterType === null || $row->status === null || $row->diterimaAt === null || $row->namaPemohon === null || $row->nikPemohon === null) {
             throw new RuntimeException('Baris impor tidak lengkap.');
@@ -91,6 +92,7 @@ final class ImportServiceRequests
             keterangan: $row->keterangan,
             requester: $resident,
             diterimaAt: $row->diterimaAt,
+            desaId: $desaId ?? $resident?->desa_id,
         );
 
         $this->applyImportedStatus($serviceRequest, $row, $actor);
@@ -198,7 +200,7 @@ final class ImportServiceRequests
      * @param  list<ImportRow>  $rows
      * @return Collection<string, User>
      */
-    private function residentsFor(array $rows): Collection
+    private function residentsFor(array $rows, ?int $desaId = null): Collection
     {
         $niks = [];
 
@@ -215,6 +217,10 @@ final class ImportServiceRequests
         return User::query()
             ->where('role', UserRole::Warga->value)
             ->whereIn('nik', array_keys($niks))
+            ->when(
+                $desaId !== null,
+                fn ($query) => $query->where('desa_id', $desaId),
+            )
             ->get()
             ->keyBy('nik');
     }

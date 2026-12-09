@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import AppLayout from '@/layouts/app-layout';
 import { formatDateTimeWib } from '@/lib/date';
 import { cn } from '@/lib/utils';
-import { type BreadcrumbItem, type SharedData, type VillageDivision } from '@/types';
+import { type BreadcrumbItem, type SharedData, type VillageDivision, type VillageOption } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, CircleAlert, CircleCheck, Plus, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useState, type FormEventHandler } from 'react';
@@ -39,6 +39,8 @@ const sourceStyles: Record<RequestSource, string> = {
 interface PermohonanIndexProps {
     requests: Paginated<StaffRequestSummary>;
     filters: StaffRequestFilters;
+    villages?: VillageOption[];
+    canFilterVillage?: boolean;
     letterTypes: LetterTypeFilterOption[];
     statuses: FilterOption<ServiceRequestStatus>[];
     sources: FilterOption<RequestSource>[];
@@ -46,28 +48,58 @@ interface PermohonanIndexProps {
     canCreateManual: boolean;
 }
 
-export default function PermohonanIndex({ requests, filters, letterTypes, statuses, sources, divisions, canCreateManual }: PermohonanIndexProps) {
+export default function PermohonanIndex({
+    requests,
+    filters,
+    villages = [],
+    canFilterVillage = false,
+    letterTypes,
+    statuses,
+    sources,
+    divisions,
+    canCreateManual,
+}: PermohonanIndexProps) {
     const { flash } = usePage<SharedData>().props;
-    const [draftFilters, setDraftFilters] = useState<StaffRequestFilters>(filters);
+    const [draftFilters, setDraftFilters] = useState<StaffRequestFilters>({
+        ...filters,
+        desa_id: filters.desa_id ?? '',
+    });
 
-    const { q, status, jenis_surat_id, sumber, bidang } = filters;
+    const { q, status, jenis_surat_id, sumber, bidang, desa_id } = filters;
 
     useEffect(() => {
-        setDraftFilters({ q, status, jenis_surat_id, sumber, bidang });
-    }, [q, status, jenis_surat_id, sumber, bidang]);
+        setDraftFilters({ q, status, jenis_surat_id, sumber, bidang, desa_id: desa_id ?? '' });
+    }, [q, status, jenis_surat_id, sumber, bidang, desa_id]);
 
     const hasFilters =
-        filters.q !== '' || filters.status !== '' || filters.jenis_surat_id !== '' || filters.sumber !== '' || filters.bidang !== '';
+        filters.q !== '' ||
+        filters.status !== '' ||
+        filters.jenis_surat_id !== '' ||
+        filters.sumber !== '' ||
+        filters.bidang !== '' ||
+        (filters.desa_id ?? '') !== '';
 
     const letterTypeOptions: FilterOption[] = letterTypes.map((letterType) => ({
         value: String(letterType.id),
         label: letterType.is_active ? letterType.nama : `${letterType.nama} (nonaktif)`,
     }));
 
+    const villageOptions: FilterOption[] = villages.map((village) => ({
+        value: String(village.id),
+        label: village.is_active === false ? `${village.nama} (nonaktif)` : village.nama,
+    }));
+
     const applyFilters: FormEventHandler = (event) => {
         event.preventDefault();
 
-        router.get(route('permohonan.index'), draftFilters, {
+        const params: Record<string, string> = {};
+        for (const [key, value] of Object.entries(draftFilters)) {
+            if (value !== '') {
+                params[key] = value;
+            }
+        }
+
+        router.get(route('permohonan.index'), params, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -75,7 +107,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
     };
 
     const resetFilters = () => {
-        setDraftFilters({ q: '', status: '', jenis_surat_id: '', sumber: '', bidang: '' });
+        setDraftFilters({ q: '', status: '', jenis_surat_id: '', sumber: '', bidang: '', desa_id: '' });
 
         router.get(
             route('permohonan.index'),
@@ -136,7 +168,12 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                     <Card className="p-4 sm:p-5">
                         <form
                             onSubmit={applyFilters}
-                            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_9rem_10rem_10rem_9rem_auto] xl:items-end"
+                            className={cn(
+                                'grid gap-3 sm:grid-cols-2 xl:items-end',
+                                canFilterVillage && villageOptions.length > 0
+                                    ? 'xl:grid-cols-[minmax(11rem,1fr)_9rem_9rem_9rem_10rem_8.5rem_auto]'
+                                    : 'xl:grid-cols-[minmax(12rem,1fr)_9rem_10rem_10rem_9rem_auto]',
+                            )}
                         >
                             <div className="grid gap-1.5 sm:col-span-2 xl:col-span-1">
                                 <Label htmlFor="q">Cari permohonan</Label>
@@ -154,6 +191,17 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                     />
                                 </div>
                             </div>
+
+                            {canFilterVillage && villageOptions.length > 0 && (
+                                <FilterSelect
+                                    id="desa_id"
+                                    label="Desa"
+                                    value={draftFilters.desa_id}
+                                    placeholder="Semua desa"
+                                    options={villageOptions}
+                                    onChange={(value) => setDraftFilters((current) => ({ ...current, desa_id: value }))}
+                                />
+                            )}
 
                             <FilterSelect
                                 id="status"
@@ -251,7 +299,14 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                     <TableBody>
                                         {requests.data.map((request) => (
                                             <TableRow key={request.id}>
-                                                <TableCell className="font-medium whitespace-nowrap tabular-nums">{request.nomor}</TableCell>
+                                                <TableCell className="font-medium whitespace-nowrap tabular-nums">
+                                                    <div className="min-w-0">
+                                                        <p>{request.nomor}</p>
+                                                        {canFilterVillage && request.desa_nama && (
+                                                            <p className="text-muted-foreground mt-0.5 text-xs font-normal">{request.desa_nama}</p>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
                                                 <TableCell>
                                                     <div className="min-w-0">
                                                         <p className="font-medium">{request.nama_pemohon}</p>
@@ -300,6 +355,7 @@ export default function PermohonanIndex({ requests, filters, letterTypes, status
                                                 <div className="min-w-0">
                                                     <p className="text-muted-foreground text-xs font-medium tracking-[0.02em] tabular-nums">
                                                         {request.nomor}
+                                                        {request.desa_nama ? ` · ${request.desa_nama}` : ''}
                                                     </p>
                                                     <h3 className="mt-1 leading-snug font-semibold">{request.nama_pemohon}</h3>
                                                     <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">{request.nik}</p>

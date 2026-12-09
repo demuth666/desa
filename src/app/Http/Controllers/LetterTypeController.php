@@ -49,6 +49,7 @@ class LetterTypeController extends Controller
 
         return Inertia::render('jenis-surat/index', [
             'letterTypes' => $letterTypes,
+            'divisions' => VillageDivision::options(),
         ]);
     }
 

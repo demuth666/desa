@@ -8,6 +8,7 @@ export interface DashboardFilters {
     period: DashboardPeriod;
     start: string;
     end: string;
+    desa_id?: string;
 }
 
 export interface DashboardDateLimits {

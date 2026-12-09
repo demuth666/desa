@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import AppLayout from '@/layouts/app-layout';
 import { formatDecimal, formatInteger, formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type VillageOption } from '@/types';
 import { Head } from '@inertiajs/react';
 import { Download, MessageSquare, RotateCcw } from 'lucide-react';
 import { ReportFilterBar, resetReportFilters } from './report-filters';
@@ -54,6 +54,8 @@ interface RekapIndexProps {
     requests: Paginated<ReportRow>;
     summary: ReportSummary;
     periodLabel: string;
+    canFilterVillage?: boolean;
+    villages?: VillageOption[];
     filters: ReportFilters;
     letterTypes: LetterTypeFilterOption[];
     statuses: FilterOption[];
@@ -61,8 +63,20 @@ interface RekapIndexProps {
     latenessOptions: FilterOption<LatenessFilterValue>[];
 }
 
-export default function RekapIndex({ requests, summary, periodLabel, filters, letterTypes, statuses, officers, latenessOptions }: RekapIndexProps) {
+export default function RekapIndex({
+    requests,
+    summary,
+    periodLabel,
+    canFilterVillage = false,
+    villages = [],
+    filters,
+    letterTypes,
+    statuses,
+    officers,
+    latenessOptions,
+}: RekapIndexProps) {
     const hasFilters = hasReportFilters(filters);
+    const exportParams = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined && value !== ''));
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -74,7 +88,7 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
                     description={`Permohonan yang diterima pada ${periodLabel}. Ringkasan dan tabel memakai filter yang sama.`}
                     actions={
                         <Button asChild variant="secondary" className="w-full sm:w-auto">
-                            <a href={route('rekap.export', filters)}>
+                            <a href={route('rekap.export', exportParams)}>
                                 <Download className="size-4" aria-hidden="true" />
                                 Ekspor Excel (.xlsx)
                             </a>
@@ -84,6 +98,8 @@ export default function RekapIndex({ requests, summary, periodLabel, filters, le
 
                 <ReportFilterBar
                     filters={filters}
+                    canFilterVillage={canFilterVillage}
+                    villages={villages}
                     letterTypes={letterTypes}
                     statuses={statuses}
                     officers={officers}

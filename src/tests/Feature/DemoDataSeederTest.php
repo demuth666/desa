@@ -27,8 +27,9 @@ it('seeds three hundred varied requests spread over three months', function (): 
         expect($statusCounts->get($status->value, 0))->toBeGreaterThan(0);
     }
 
-    expect($requests->pluck('jenis_surat_id')->unique())->toHaveCount(12)
-        ->and($requests->pluck('petugas_id')->filter()->unique())->toHaveCount(2)
+    expect($requests->pluck('jenis_surat_id')->unique())->toHaveCount(13)
+        ->and($requests->pluck('desa_id')->filter()->unique())->toHaveCount(3)
+        ->and($requests->pluck('petugas_id')->filter()->unique())->toHaveCount(4)
         ->and($requests->pluck('sumber')->unique()->values()->all())->toEqualCanonicalizing([
             RequestSource::Warga,
             RequestSource::Manual,
@@ -178,8 +179,8 @@ it('renders a lively dashboard from the demo dataset', function (): void {
             ->where('summary.late', fn (int $value): bool => $value > 0)
             ->where('summary.survey_count', fn (int $value): bool => $value > 0)
             ->has('statuses', 6)
-            ->has('letterTypes', 12)
-            ->has('officers', 2)
+            ->has('letterTypes', 13)
+            ->has('officers', 4)
             ->has('attention', 10)
             ->where('trends.daily', fn ($value): bool => count($value) === 90)
             ->has('surveyComments', 5));

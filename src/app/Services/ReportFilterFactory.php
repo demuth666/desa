@@ -17,7 +17,7 @@ final class ReportFilterFactory
     /**
      * @param  array<string, mixed>  $data
      */
-    public function build(array $data): ReportCriteria
+    public function build(array $data, ?int $forcedVillageId = null): ReportCriteria
     {
         $period = (string) ($data['periode'] ?? 'month');
         $now = CarbonImmutable::now();
@@ -29,6 +29,8 @@ final class ReportFilterFactory
             default => [$now->startOfMonth(), $now],
         };
 
+        $villageId = $forcedVillageId ?? (isset($data['desa_id']) ? (int) $data['desa_id'] : null);
+
         return new ReportCriteria(
             period: $period,
             filter: new MetricsFilter(
@@ -39,6 +41,7 @@ final class ReportFilterFactory
                 status: $this->status($data),
                 search: isset($data['q']) ? (string) $data['q'] : null,
                 lateness: $this->lateness($data),
+                villageId: $villageId,
             ),
         );
     }

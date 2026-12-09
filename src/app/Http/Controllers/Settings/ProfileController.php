@@ -28,6 +28,7 @@ class ProfileController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $user->loadMissing('village:id,nama,kecamatan');
 
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
@@ -38,6 +39,7 @@ class ProfileController extends Controller
                 'role' => $user->role->value,
                 'role_label' => $user->role->label(),
                 'bidang_label' => $user->bidang?->label(),
+                'desa_nama' => $user->village?->nama,
                 'nik' => $user->nik ?? '',
                 'no_hp' => $user->no_hp ?? '',
                 'alamat' => $user->alamat ?? '',

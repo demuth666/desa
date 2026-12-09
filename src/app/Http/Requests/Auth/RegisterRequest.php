@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Models\Village;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -39,6 +40,11 @@ class RegisterRequest extends FormRequest
                 Rule::unique(User::class, 'email'),
             ],
             'no_hp' => ['required', 'string', 'max:20'],
+            'desa_id' => [
+                'required',
+                'integer',
+                Rule::exists(Village::class, 'id')->where('is_active', true),
+            ],
             'alamat' => ['nullable', 'string', 'max:255'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ];
@@ -62,6 +68,9 @@ class RegisterRequest extends FormRequest
             'email.max' => 'Alamat email maksimal 255 karakter.',
             'no_hp.required' => 'Nomor HP wajib diisi.',
             'no_hp.max' => 'Nomor HP maksimal 20 karakter.',
+            'desa_id.required' => 'Desa wajib dipilih.',
+            'desa_id.integer' => 'Desa yang dipilih tidak valid.',
+            'desa_id.exists' => 'Desa yang dipilih tidak ditemukan atau tidak aktif.',
             'alamat.max' => 'Alamat maksimal 255 karakter.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',

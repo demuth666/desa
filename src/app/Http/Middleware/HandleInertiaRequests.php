@@ -41,6 +41,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $user?->loadMissing('village:id,nama');
 
         return [
             ...parent::share($request),
@@ -59,6 +60,8 @@ class HandleInertiaRequests extends Middleware
                     'role_label' => $user->role->label(),
                     'bidang' => $user->bidang?->value,
                     'bidang_label' => $user->bidang?->label(),
+                    'desa_id' => $user->desa_id,
+                    'desa_nama' => $user->village?->nama,
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at,
                 ] : null,

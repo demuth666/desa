@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { type SharedData } from '@/types';
+import { type SharedData, type VillageOption } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { CircleAlert, LoaderCircle, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useState, type FormEventHandler } from 'react';
@@ -28,6 +28,8 @@ const periods: Array<{ value: ReportFilters['periode']; label: string }> = [
 
 interface ReportFiltersProps {
     filters: ReportFilters;
+    canFilterVillage?: boolean;
+    villages?: VillageOption[];
     letterTypes: LetterTypeFilterOption[];
     statuses: FilterOption[];
     officers: OfficerFilterOption[];
@@ -46,13 +48,21 @@ export function resetReportFilters(): void {
     );
 }
 
-export function ReportFilterBar({ filters, letterTypes, statuses, officers, latenessOptions }: ReportFiltersProps) {
-    const [draft, setDraft] = useState<ReportFilters>(filters);
+export function ReportFilterBar({
+    filters,
+    canFilterVillage = false,
+    villages = [],
+    letterTypes,
+    statuses,
+    officers,
+    latenessOptions,
+}: ReportFiltersProps) {
+    const [draft, setDraft] = useState<ReportFilters>({ ...filters, desa_id: filters.desa_id ?? '' });
     const [processing, setProcessing] = useState(false);
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
 
     useEffect(() => {
-        setDraft(filters);
+        setDraft({ ...filters, desa_id: filters.desa_id ?? '' });
     }, [filters]);
 
     const isCustom = draft.periode === 'custom';
@@ -68,7 +78,13 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
         errors.jenis_surat_id ??
         errors.status ??
         errors.petugas_id ??
-        errors.keterlambatan;
+        errors.keterlambatan ??
+        errors.desa_id;
+
+    const villageOptions: FilterOption[] = villages.map((village) => ({
+        value: String(village.id),
+        label: village.is_active === false ? `${village.nama} (nonaktif)` : village.nama,
+    }));
 
     const letterTypeOptions: FilterOption[] = letterTypes.map((letterType) => ({
         value: String(letterType.id),
@@ -112,6 +128,10 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
 
         if (draft.keterlambatan !== '') {
             params.keterlambatan = draft.keterlambatan;
+        }
+
+        if (canFilterVillage && (draft.desa_id ?? '') !== '') {
+            params.desa_id = draft.desa_id ?? '';
         }
 
         router.get(route('rekap.index'), params, {
@@ -218,7 +238,25 @@ export function ReportFilterBar({ filters, letterTypes, statuses, officers, late
                     </div>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end">
+                <div
+                    className={cn(
+                        'grid gap-3 sm:grid-cols-2 xl:items-end',
+                        canFilterVillage && villageOptions.length > 0
+                            ? 'xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]'
+                            : 'xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]',
+                    )}
+                >
+                    {canFilterVillage && villageOptions.length > 0 && (
+                        <FilterSelect
+                            id="report-village"
+                            label="Desa"
+                            value={draft.desa_id ?? ''}
+                            placeholder="Semua desa"
+                            options={villageOptions}
+                            onChange={(value) => setDraft((current) => ({ ...current, desa_id: value }))}
+                        />
+                    )}
+
                     <FilterSelect
                         id="report-status"
                         label="Status"

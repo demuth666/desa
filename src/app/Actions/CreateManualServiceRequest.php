@@ -33,10 +33,17 @@ class CreateManualServiceRequest
         ?string $keterangan = null,
         ?DateTimeInterface $diterimaAt = null,
         array $documents = [],
+        ?int $desaId = null,
     ): ServiceRequest {
+        $resolvedDesaId = $actor->isVillageScoped() ? $actor->desa_id : $desaId;
+
         $resident = User::query()
             ->where('role', UserRole::Warga->value)
             ->where('nik', $nikPemohon)
+            ->when(
+                $resolvedDesaId !== null,
+                fn ($query) => $query->where('desa_id', $resolvedDesaId),
+            )
             ->first();
 
         return $this->createServiceRequest->handle(
@@ -50,6 +57,7 @@ class CreateManualServiceRequest
             requester: $resident,
             diterimaAt: $diterimaAt,
             documents: $documents,
+            desaId: $resolvedDesaId ?? $resident?->desa_id,
         );
     }
 }

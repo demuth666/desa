@@ -7,6 +7,7 @@ namespace App\Http\Requests\User;
 use App\Enums\UserRole;
 use App\Enums\VillageDivision;
 use App\Models\User;
+use App\Models\Village;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -52,6 +53,12 @@ abstract class UserRequest extends FormRequest
             ],
             'role' => ['required', Rule::enum(UserRole::class)],
             'bidang' => ['nullable', Rule::enum(VillageDivision::class)],
+            'desa_id' => [
+                Rule::requiredIf(fn (): bool => $this->input('role') !== UserRole::Admin->value && Village::query()->exists()),
+                'nullable',
+                'integer',
+                Rule::exists(Village::class, 'id'),
+            ],
             'nik' => [
                 Rule::requiredIf(fn (): bool => $this->nikIsRequired()),
                 'nullable',
@@ -87,6 +94,9 @@ abstract class UserRequest extends FormRequest
             'role.required' => 'Peran pengguna wajib dipilih.',
             'role.enum' => 'Peran pengguna tidak valid.',
             'bidang.enum' => 'Bidang yang dipilih tidak valid.',
+            'desa_id.required' => 'Desa wajib dipilih untuk peran selain Admin.',
+            'desa_id.integer' => 'Desa yang dipilih tidak valid.',
+            'desa_id.exists' => 'Desa yang dipilih tidak ditemukan.',
             'nik.required' => 'NIK wajib diisi untuk akun warga.',
             'nik.string' => 'NIK harus berupa teks.',
             'nik.digits' => 'NIK harus terdiri dari 16 digit.',

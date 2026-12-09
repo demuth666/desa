@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type VillageOption } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Clock3, FilePlus2, Link2, LoaderCircle, Save } from 'lucide-react';
 import { type FormEventHandler } from 'react';
@@ -22,9 +22,13 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface PermohonanCreateProps {
     letterTypes: LetterTypeOption[];
     defaultDiterimaAt: string;
+    canSelectVillage?: boolean;
+    villages?: VillageOption[];
+    actorVillageName?: string | null;
 }
 
 interface ManualRequestForm {
+    desa_id: string;
     nama_pemohon: string;
     nik_pemohon: string;
     no_hp_pemohon: string;
@@ -35,8 +39,15 @@ interface ManualRequestForm {
     [key: string]: string | Record<string, File | null>;
 }
 
-export default function PermohonanCreate({ letterTypes, defaultDiterimaAt }: PermohonanCreateProps) {
+export default function PermohonanCreate({
+    letterTypes,
+    defaultDiterimaAt,
+    canSelectVillage = false,
+    villages = [],
+    actorVillageName = null,
+}: PermohonanCreateProps) {
     const { data, setData, post, processing, errors, clearErrors, transform } = useForm<ManualRequestForm>({
+        desa_id: canSelectVillage && villages.length === 1 ? String(villages[0].id) : '',
         nama_pemohon: '',
         nik_pemohon: '',
         no_hp_pemohon: '',
@@ -87,7 +98,11 @@ export default function PermohonanCreate({ letterTypes, defaultDiterimaAt }: Per
             <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-8 p-4 md:p-6 lg:p-8">
                 <PageHeader
                     title="Input permohonan manual"
-                    description="Catat permohonan warga yang datang langsung ke kantor desa. Data akan masuk ke daftar permohonan dengan sumber Manual."
+                    description={
+                        actorVillageName
+                            ? `Catat permohonan warga ${actorVillageName} yang datang langsung ke kantor desa.`
+                            : 'Catat permohonan warga yang datang langsung ke kantor desa. Data akan masuk ke daftar permohonan dengan sumber Manual.'
+                    }
                 />
 
                 {letterTypes.length === 0 ? (
@@ -111,6 +126,33 @@ export default function PermohonanCreate({ letterTypes, defaultDiterimaAt }: Per
                                     </CardHeader>
 
                                     <CardContent className="grid gap-6 sm:grid-cols-2">
+                                        {canSelectVillage && villages.length > 0 && (
+                                            <div className="grid gap-2 sm:col-span-2">
+                                                <Label htmlFor="desa_id">Desa tujuan</Label>
+                                                <Select
+                                                    value={data.desa_id || undefined}
+                                                    onValueChange={(value) => setData('desa_id', value)}
+                                                    disabled={processing}
+                                                >
+                                                    <SelectTrigger
+                                                        id="desa_id"
+                                                        aria-invalid={errors.desa_id ? true : undefined}
+                                                        aria-required="true"
+                                                    >
+                                                        <SelectValue placeholder="Pilih desa tujuan permohonan" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {villages.map((village) => (
+                                                            <SelectItem key={village.id} value={String(village.id)}>
+                                                                {village.kecamatan ? `${village.nama} — ${village.kecamatan}` : village.nama}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <InputError message={errors.desa_id} />
+                                            </div>
+                                        )}
+
                                         <div className="grid gap-2 sm:col-span-2">
                                             <Label htmlFor="nama_pemohon">Nama lengkap</Label>
                                             <Input

@@ -29,6 +29,7 @@ class ServiceRequest extends Model
     protected $fillable = [
         'nomor',
         'user_id',
+        'desa_id',
         'nama_pemohon',
         'nik_pemohon',
         'no_hp_pemohon',
@@ -74,6 +75,14 @@ class ServiceRequest extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Village, $this>
+     */
+    public function village(): BelongsTo
+    {
+        return $this->belongsTo(Village::class, 'desa_id');
     }
 
     /**

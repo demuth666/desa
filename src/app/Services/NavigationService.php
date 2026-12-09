@@ -37,6 +37,7 @@ class NavigationService
         }
 
         if ($user->role === UserRole::Admin) {
+            $items[] = $this->item('Desa', 'desa.index', 'building-2');
             $items[] = $this->item('Jenis surat', 'jenis-surat.index', 'files');
             $items[] = $this->item('Pengguna', 'pengguna.index', 'users');
         }

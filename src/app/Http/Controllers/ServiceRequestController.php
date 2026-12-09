@@ -25,6 +25,7 @@ use App\Models\RequestMessage;
 use App\Models\RequestStatusLog;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Models\Village;
 use App\Support\LikePattern;
 use App\Support\Nik;
 use App\Support\ProfileDocuments;
@@ -55,9 +56,17 @@ class ServiceRequestController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
+        $isGlobalAdmin = $actor->role === UserRole::Admin;
+        $desaId = $actor->isVillageScoped()
+            ? $actor->desa_id
+            : (isset($filters['desa_id']) ? (int) $filters['desa_id'] : null);
 
         $serviceRequests = ServiceRequest::query()
-            ->with('letterType:id,nama,bidang')
+            ->with(['letterType:id,nama,bidang', 'village:id,nama'])
+            ->when(
+                $desaId !== null,
+                fn (Builder $query) => $query->where('desa_id', $desaId),
+            )
             ->when(
                 $actor->role === UserRole::AdminBidang && $actor->bidang !== null,
                 fn (Builder $query) => $query->where(function (Builder $query) use ($actor): void {
@@ -89,6 +98,7 @@ class ServiceRequestController extends Controller
                 return [
                     'id' => $serviceRequest->id,
                     'nomor' => $serviceRequest->nomor,
+                    'desa_nama' => $serviceRequest->village?->nama,
                     'nama_pemohon' => $serviceRequest->nama_pemohon,
                     'nik' => Nik::mask($serviceRequest->nik_pemohon),
                     'jenis_surat' => $serviceRequest->letterType->nama,
@@ -104,6 +114,18 @@ class ServiceRequestController extends Controller
                 ];
             });
 
+        $villages = $isGlobalAdmin
+            ? Village::query()
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'is_active'])
+                ->map(static fn (Village $village): array => [
+                    'id' => $village->id,
+                    'nama' => $village->nama,
+                    'is_active' => $village->is_active,
+                ])
+                ->all()
+            : [];
+
         return Inertia::render('permohonan/index', [
             'requests' => $serviceRequests,
             'filters' => [
@@ -112,7 +134,10 @@ class ServiceRequestController extends Controller
                 'jenis_surat_id' => isset($filters['jenis_surat_id']) ? (string) $filters['jenis_surat_id'] : '',
                 'sumber' => (string) ($filters['sumber'] ?? ''),
                 'bidang' => (string) ($filters['bidang'] ?? ''),
+                'desa_id' => $isGlobalAdmin && isset($filters['desa_id']) ? (string) $filters['desa_id'] : '',
             ],
+            'villages' => $villages,
+            'canFilterVillage' => $isGlobalAdmin,
             'letterTypes' => LetterType::query()
                 ->orderBy('nama')
                 ->get(['id', 'nama', 'is_active'])
@@ -143,9 +168,13 @@ class ServiceRequestController extends Controller
     /**
      * Show the manual request form for a resident who comes in person.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         Gate::authorize('createManual', ServiceRequest::class);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $canSelectVillage = $actor->role === UserRole::Admin;
 
         $letterTypes = LetterType::query()
             ->where('is_active', true)
@@ -155,14 +184,30 @@ class ServiceRequestController extends Controller
                 'id' => $letterType->id,
                 'nama' => $letterType->nama,
                 'sla_jam' => $letterType->sla_jam,
-                'bidang' => $letterType->bidang?->value ?? 'pelayanan',
-                'bidang_label' => $letterType->bidang?->label() ?? 'Bidang Pelayanan',
+                'bidang' => $letterType->bidang?->value ?? VillageDivision::Pelayanan->value,
+                'bidang_label' => $letterType->bidang?->label() ?? VillageDivision::Pelayanan->label(),
                 'dokumen_persyaratan' => $letterType->requiredDocuments(),
             ]);
+
+        $villages = $canSelectVillage
+            ? Village::query()
+                ->where('is_active', true)
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'kecamatan'])
+                ->map(static fn (Village $village): array => [
+                    'id' => $village->id,
+                    'nama' => $village->nama,
+                    'kecamatan' => $village->kecamatan,
+                ])
+                ->all()
+            : [];
 
         return Inertia::render('permohonan/create', [
             'letterTypes' => $letterTypes,
             'defaultDiterimaAt' => now()->format('Y-m-d\TH:i'),
+            'canSelectVillage' => $canSelectVillage,
+            'villages' => $villages,
+            'actorVillageName' => $actor->village?->nama,
         ]);
     }
 
@@ -188,6 +233,7 @@ class ServiceRequestController extends Controller
             keterangan: $data['keterangan'],
             diterimaAt: isset($data['diterima_at']) ? CarbonImmutable::parse($data['diterima_at']) : null,
             documents: RequestDocuments::extractUploads($request, $letterType),
+            desaId: isset($data['desa_id']) ? (int) $data['desa_id'] : null,
         );
 
         return to_route('permohonan.index')
@@ -203,6 +249,7 @@ class ServiceRequestController extends Controller
 
         $serviceRequest->load([
             'letterType:id,nama,bidang,warna_pas_foto,dokumen_persyaratan',
+            'village:id,nama,kecamatan',
             'user',
             'officer:id,name,bidang',
             'generalVerifier:id,name',
@@ -228,6 +275,7 @@ class ServiceRequestController extends Controller
             'request' => [
                 'id' => $serviceRequest->id,
                 'nomor' => $serviceRequest->nomor,
+                'desa_nama' => $serviceRequest->village?->nama,
                 'jenis_surat' => [
                     'nama' => $serviceRequest->letterType->nama,
                     'dokumen_persyaratan' => $serviceRequest->letterType->requiredDocuments(),

@@ -14,7 +14,11 @@ export function UserInfo({ user, showEmail = false, showRole = false }: { user: 
             <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate text-[13px] font-medium">{user.name}</span>
                 {showEmail && <span className="text-muted-foreground truncate text-[11px]">{user.email}</span>}
-                {showRole && <span className="text-muted-foreground mt-0.5 truncate text-[11px]">{user.role_label}</span>}
+                {showRole && (
+                    <span className="text-muted-foreground mt-0.5 truncate text-[11px]">
+                        {user.desa_nama ? `${user.role_label} · ${user.desa_nama}` : user.role_label}
+                    </span>
+                )}
             </div>
         </>
     );

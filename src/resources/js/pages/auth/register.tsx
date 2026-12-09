@@ -8,11 +8,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AuthLayout from '@/layouts/auth-layout';
+import { type VillageOption } from '@/types';
+
+interface RegisterProps {
+    villages: VillageOption[];
+}
 
 interface RegisterForm {
     name: string;
     nik: string;
+    desa_id: string;
     email: string;
     no_hp: string;
     alamat: string;
@@ -21,10 +28,11 @@ interface RegisterForm {
     [key: string]: string;
 }
 
-export default function Register() {
+export default function Register({ villages = [] }: RegisterProps) {
     const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
         name: '',
         nik: '',
+        desa_id: villages.length === 1 ? String(villages[0].id) : '',
         email: '',
         no_hp: '',
         alamat: '',
@@ -40,7 +48,7 @@ export default function Register() {
     };
 
     return (
-        <AuthLayout title="Buat akun warga" description="Isi data diri Anda untuk mulai mengajukan surat secara mandiri">
+        <AuthLayout title="Buat akun warga" description="Isi data diri Anda dan pilih desa domisili untuk mulai mengajukan surat secara mandiri">
             <Head title="Daftar" />
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-5">
@@ -76,7 +84,7 @@ export default function Register() {
                             maxLength={16}
                             autoComplete="off"
                             value={data.nik}
-                            onChange={(e) => setData('nik', e.target.value)}
+                            onChange={(e) => setData('nik', e.target.value.replace(/\D/g, '').slice(0, 16))}
                             disabled={processing}
                             placeholder="16 digit sesuai KTP"
                         />
@@ -85,12 +93,39 @@ export default function Register() {
                     </div>
 
                     <div className="grid gap-2">
+                        <Label htmlFor="desa_id">Desa domisili</Label>
+                        <Select
+                            value={data.desa_id || undefined}
+                            onValueChange={(value) => setData('desa_id', value)}
+                            disabled={processing || villages.length === 0}
+                        >
+                            <SelectTrigger
+                                id="desa_id"
+                                tabIndex={3}
+                                aria-invalid={errors.desa_id ? true : undefined}
+                                aria-required="true"
+                            >
+                                <SelectValue placeholder={villages.length === 0 ? 'Belum ada desa aktif' : 'Pilih desa Anda'} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {villages.map((village) => (
+                                    <SelectItem key={village.id} value={String(village.id)}>
+                                        {village.kecamatan ? `${village.nama} — ${village.kecamatan}` : village.nama}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <p className="text-muted-foreground text-sm">Permohonan surat yang Anda ajukan akan masuk ke kantor desa yang dipilih.</p>
+                        <InputError message={errors.desa_id} />
+                    </div>
+
+                    <div className="grid gap-2">
                         <Label htmlFor="email">Alamat email</Label>
                         <Input
                             id="email"
                             type="email"
                             required
-                            tabIndex={3}
+                            tabIndex={4}
                             autoComplete="email"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
@@ -106,7 +141,7 @@ export default function Register() {
                             id="no_hp"
                             type="tel"
                             required
-                            tabIndex={4}
+                            tabIndex={5}
                             inputMode="tel"
                             autoComplete="tel"
                             value={data.no_hp}
@@ -124,12 +159,12 @@ export default function Register() {
                         <Input
                             id="alamat"
                             type="text"
-                            tabIndex={5}
+                            tabIndex={6}
                             autoComplete="street-address"
                             value={data.alamat}
                             onChange={(e) => setData('alamat', e.target.value)}
                             disabled={processing}
-                            placeholder="Alamat lengkap"
+                            placeholder="Dusun, RT/RW, atau nama jalan"
                         />
                         <InputError message={errors.alamat} />
                     </div>
@@ -141,7 +176,7 @@ export default function Register() {
                         <PasswordInput
                             id="password"
                             required
-                            tabIndex={6}
+                            tabIndex={7}
                             minLength={8}
                             autoComplete="new-password"
                             value={data.password}
@@ -157,7 +192,7 @@ export default function Register() {
                         <PasswordInput
                             id="password_confirmation"
                             required
-                            tabIndex={7}
+                            tabIndex={8}
                             minLength={8}
                             autoComplete="new-password"
                             value={data.password_confirmation}
@@ -168,7 +203,7 @@ export default function Register() {
                         <InputError message={errors.password_confirmation} />
                     </div>
 
-                    <Button type="submit" className="mt-1 w-full" tabIndex={8} disabled={processing}>
+                    <Button type="submit" className="mt-1 w-full" tabIndex={9} disabled={processing || villages.length === 0}>
                         {processing && <LoaderCircle className="size-5 animate-spin" />}
                         Buat akun
                     </Button>
@@ -176,7 +211,7 @@ export default function Register() {
 
                 <div className="text-muted-foreground text-center text-sm">
                     Sudah punya akun?{' '}
-                    <TextLink href={route('login')} className="font-medium" tabIndex={9}>
+                    <TextLink href={route('login')} className="font-medium" tabIndex={10}>
                         Masuk
                     </TextLink>
                 </div>

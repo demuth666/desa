@@ -10,6 +10,7 @@ use App\Enums\VerificationStatus;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Models\Village;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -68,6 +69,10 @@ class ServiceRequestFactory extends Factory
                 $serviceRequest->bidang = $serviceRequest->letterType->bidang;
             }
 
+            if ($serviceRequest->desa_id === null && $serviceRequest->user_id !== null) {
+                $serviceRequest->desa_id = $serviceRequest->user?->desa_id;
+            }
+
             if ($serviceRequest->status === RequestStatus::Diproses && $serviceRequest->diproses_at === null) {
                 $serviceRequest->diproses_at = $serviceRequest->diterima_at->copy()->addHour();
             }
@@ -83,10 +88,18 @@ class ServiceRequestFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'user_id' => $user->id,
+            'desa_id' => $user->desa_id,
             'nama_pemohon' => $user->name,
             'nik_pemohon' => $user->nik ?? fake()->numerify('3204############'),
             'no_hp_pemohon' => $user->no_hp,
             'alamat_pemohon' => $user->alamat,
+        ]);
+    }
+
+    public function forVillage(Village $village): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'desa_id' => $village->id,
         ]);
     }
 

@@ -6,6 +6,7 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Models\Village;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -23,7 +24,11 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register()
     {
-        $response = $this->post('/register', $this->registrationPayload());
+        $village = Village::factory()->create(['nama' => 'Desa Sukamaju']);
+
+        $response = $this->post('/register', $this->registrationPayload([
+            'desa_id' => (string) $village->id,
+        ]));
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('permohonan-saya.index', absolute: false));
@@ -31,11 +36,29 @@ class RegistrationTest extends TestCase
         $user = User::query()->where('email', 'warga@example.com')->sole();
 
         expect($user->role)->toBe(UserRole::Warga)
+            ->and($user->desa_id)->toBe($village->id)
             ->and($user->nik)->toBe('3204010101900001')
             ->and($user->no_hp)->toBe('081234567890')
             ->and($user->alamat)->toBe('Jl. Melati No. 1')
             ->and($user->is_active)->toBeTrue()
             ->and(Hash::check('password', $user->password))->toBeTrue();
+    }
+
+    public function test_registration_requires_an_active_village()
+    {
+        $inactiveVillage = Village::factory()->inactive()->create();
+
+        $this->from('/register')
+            ->post('/register', $this->registrationPayload(['desa_id' => '']))
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors(['desa_id']);
+
+        $this->from('/register')
+            ->post('/register', $this->registrationPayload(['desa_id' => (string) $inactiveVillage->id]))
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors(['desa_id']);
+
+        $this->assertGuest();
     }
 
     public function test_registration_address_is_optional()
@@ -108,9 +131,14 @@ class RegistrationTest extends TestCase
      */
     private function registrationPayload(array $overrides = []): array
     {
+        $desaId = array_key_exists('desa_id', $overrides)
+            ? $overrides['desa_id']
+            : (string) (Village::query()->where('is_active', true)->value('id') ?? Village::factory()->create()->id);
+
         return array_merge([
             'name' => 'Warga Contoh',
             'nik' => '3204010101900001',
+            'desa_id' => $desaId,
             'email' => 'warga@example.com',
             'no_hp' => '081234567890',
             'alamat' => 'Jl. Melati No. 1',
