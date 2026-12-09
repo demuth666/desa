@@ -6,19 +6,16 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateManualServiceRequest;
 use App\Actions\TransitionServiceRequest;
-use App\Actions\VerifyServiceRequestDocuments;
 use App\Enums\RequestMessageType;
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
 use App\Enums\UserRole;
-use App\Enums\VerificationStatus;
 use App\Enums\VillageDivision;
 use App\Exceptions\InvalidStatusTransition;
 use App\Http\Requests\ServiceRequest\ListServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\StoreManualServiceRequestRequest;
 use App\Http\Requests\ServiceRequest\StoreRequestMessageRequest;
 use App\Http\Requests\ServiceRequest\UpdateServiceRequestStatusRequest;
-use App\Http\Requests\ServiceRequest\VerifyDocumentsRequest;
 use App\Models\LetterType;
 use App\Models\RequestDocument;
 use App\Models\RequestMessage;
@@ -93,7 +90,6 @@ class ServiceRequestController extends Controller
             ->withQueryString()
             ->through(function (ServiceRequest $serviceRequest): array {
                 $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
-                $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
 
                 return [
                     'id' => $serviceRequest->id,
@@ -105,8 +101,6 @@ class ServiceRequestController extends Controller
                     'bidang' => $division?->value,
                     'bidang_label' => $division?->label(),
                     'status' => $serviceRequest->status->value,
-                    'verifikasi_umum_status' => $verification->value,
-                    'verifikasi_umum_label' => $verification->label(),
                     'sumber' => $serviceRequest->sumber->value,
                     'sumber_label' => $serviceRequest->sumber->label(),
                     'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
@@ -241,7 +235,7 @@ class ServiceRequestController extends Controller
     }
 
     /**
-     * Show one request with verification status, division tracking, messages, and status timeline.
+     * Show one request with division tracking, messages, and status timeline.
      */
     public function show(ServiceRequest $serviceRequest): Response
     {
@@ -252,7 +246,6 @@ class ServiceRequestController extends Controller
             'village:id,nama,kecamatan',
             'user',
             'officer:id,name,bidang',
-            'generalVerifier:id,name',
             'documents',
             'messages.sender:id,name,role',
             'statusLogs' => fn ($query) => $query
@@ -264,11 +257,9 @@ class ServiceRequestController extends Controller
         // PRD 4.5: the full NIK is only visible to handling staff officers.
         $canSeeFullNik = Gate::allows('viewFullNik', ServiceRequest::class);
         $canUpdateStatus = Gate::allows('updateStatus', $serviceRequest);
-        $canVerifyDocuments = Gate::allows('verifyDocuments', $serviceRequest);
         $canSendMessage = Gate::allows('sendMessage', $serviceRequest);
 
         $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
-        $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
         $applicantUser = $serviceRequest->user;
 
         return Inertia::render('permohonan/show', [
@@ -285,11 +276,6 @@ class ServiceRequestController extends Controller
                 'bidang_label' => $division?->label(),
                 'status' => $serviceRequest->status->value,
                 'is_final' => $serviceRequest->status->isFinal(),
-                'verifikasi_umum_status' => $verification->value,
-                'verifikasi_umum_label' => $verification->label(),
-                'verifikasi_umum_catatan' => $serviceRequest->verifikasi_umum_catatan,
-                'diverifikasi_umum_oleh' => $serviceRequest->generalVerifier?->name,
-                'diverifikasi_umum_at' => $serviceRequest->diverifikasi_umum_at?->toIso8601String(),
                 'sumber_label' => $serviceRequest->sumber->label(),
                 'keterangan' => $serviceRequest->keterangan,
                 'catatan' => $serviceRequest->catatan,
@@ -316,7 +302,6 @@ class ServiceRequestController extends Controller
                     : [],
                 'petugas' => $serviceRequest->officer?->name,
                 'can_update_status' => $canUpdateStatus,
-                'can_verify_documents' => $canVerifyDocuments,
                 'can_send_message' => $canSendMessage,
                 'valid_transitions' => $canUpdateStatus
                     ? array_map(
@@ -369,40 +354,6 @@ class ServiceRequestController extends Controller
         abort_if($applicantUser === null, 404);
 
         return ProfileDocuments::serve($request, $applicantUser, $jenis);
-    }
-
-    /**
-     * Verify applicant documents as Bidang Umum or request revision from applicant.
-     */
-    public function verifyDocuments(
-        VerifyDocumentsRequest $request,
-        ServiceRequest $serviceRequest,
-        VerifyServiceRequestDocuments $verifyServiceRequestDocuments,
-    ): RedirectResponse {
-        $data = $request->validated();
-
-        /** @var User $actor */
-        $actor = $request->user();
-
-        try {
-            $updated = $verifyServiceRequestDocuments->handle(
-                serviceRequest: $serviceRequest,
-                actor: $actor,
-                decision: $data['decision'],
-                note: $data['catatan'] ?? null,
-                advanceToProcessing: $request->boolean('advance', true),
-                revisionDocumentIds: array_map('intval', $data['dokumen_revisi_ids'] ?? []),
-            );
-        } catch (InvalidStatusTransition $exception) {
-            return to_route('permohonan.show', $serviceRequest)
-                ->with('error', $exception->getMessage());
-        }
-
-        $message = $data['decision'] === 'revise'
-            ? 'Permintaan revisi dan pesan telah dikirim ke pemohon.'
-            : 'Dokumen pemohon diverifikasi sesuai.';
-
-        return to_route('permohonan.show', $updated)->with('success', $message);
     }
 
     /**

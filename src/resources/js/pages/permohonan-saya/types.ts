@@ -1,7 +1,7 @@
 import type { RequestDocumentItem } from '@/components/request-documents-card';
 import type { ServiceRequestStatus } from '@/components/status-badge';
 import type { StatusTimelineEntry } from '@/components/status-timeline';
-import type { PhotoBackground, ProfileDocumentItem, VerificationStatus, VillageDivision } from '@/types';
+import type { PhotoBackground, ProfileDocumentItem, VillageDivision } from '@/types';
 
 export interface TimelinePreviewEntry {
     status: ServiceRequestStatus;
@@ -30,8 +30,6 @@ export interface OwnRequestSummary {
     bidang: VillageDivision | null;
     bidang_label: string | null;
     status: ServiceRequestStatus;
-    verifikasi_umum_status: VerificationStatus;
-    verifikasi_umum_label: string;
     keterangan: string | null;
     diterima_at: string;
     due_at: string;
@@ -92,11 +90,6 @@ export interface OwnRequestDetail {
     bidang: VillageDivision | null;
     bidang_label: string | null;
     status: ServiceRequestStatus;
-    verifikasi_umum_status: VerificationStatus;
-    verifikasi_umum_label: string;
-    verifikasi_umum_catatan: string | null;
-    diverifikasi_umum_oleh: string | null;
-    diverifikasi_umum_at: string | null;
     keterangan: string | null;
     catatan: string | null;
     diterima_at: string;

@@ -18,7 +18,7 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
-Route::middleware(['auth', 'role:admin,perangkat_desa,bidang_umum,admin_bidang,kepala_desa'])->group(function () {
+Route::middleware(['auth', 'role:admin,perangkat_desa,admin_bidang,kepala_desa'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('permohonan', [ServiceRequestController::class, 'index'])->name('permohonan.index');
@@ -37,15 +37,12 @@ Route::middleware(['auth', 'role:admin,perangkat_desa,bidang_umum,admin_bidang,k
     Route::get('rekap/ekspor', [ReportController::class, 'export'])->name('rekap.export');
 });
 
-Route::middleware(['auth', 'role:admin,perangkat_desa,bidang_umum,admin_bidang'])->group(function () {
+Route::middleware(['auth', 'role:admin,perangkat_desa,admin_bidang'])->group(function () {
     Route::get('permohonan/create', [ServiceRequestController::class, 'create'])->name('permohonan.create');
     Route::post('permohonan', [ServiceRequestController::class, 'store'])->name('permohonan.store');
     Route::patch('permohonan/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
         ->whereNumber('serviceRequest')
         ->name('permohonan.update-status');
-    Route::post('permohonan/{serviceRequest}/verifikasi', [ServiceRequestController::class, 'verifyDocuments'])
-        ->whereNumber('serviceRequest')
-        ->name('permohonan.verify-documents');
     Route::post('permohonan/{serviceRequest}/pesan', [ServiceRequestController::class, 'storeMessage'])
         ->whereNumber('serviceRequest')
         ->name('permohonan.messages.store');

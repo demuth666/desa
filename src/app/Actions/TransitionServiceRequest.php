@@ -6,7 +6,6 @@ namespace App\Actions;
 
 use App\Enums\RequestMessageType;
 use App\Enums\RequestStatus;
-use App\Enums\VerificationStatus;
 use App\Exceptions\InvalidStatusTransition;
 use App\Models\RequestDocument;
 use App\Models\ServiceRequest;
@@ -66,19 +65,6 @@ class TransitionServiceRequest
                 if ($locked->petugas_id === null) {
                     $attributes['petugas_id'] = $actor->getKey();
                 }
-
-                if ($locked->verifikasi_umum_status === null || $locked->verifikasi_umum_status === VerificationStatus::Menunggu) {
-                    $attributes['verifikasi_umum_status'] = VerificationStatus::Disetujui;
-                    $attributes['diverifikasi_umum_oleh'] = $actor->getKey();
-                    $attributes['diverifikasi_umum_at'] = $now;
-                }
-            }
-
-            if ($target === RequestStatus::PerluRevisi) {
-                $attributes['verifikasi_umum_status'] = VerificationStatus::PerluRevisi;
-                $attributes['verifikasi_umum_catatan'] = $note;
-                $attributes['diverifikasi_umum_oleh'] = $actor->getKey();
-                $attributes['diverifikasi_umum_at'] = $now;
             }
 
             if ($target === RequestStatus::Selesai) {

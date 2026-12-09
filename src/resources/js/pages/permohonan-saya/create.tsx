@@ -402,7 +402,7 @@ export default function PermohonanSayaCreate({ letterTypes, applicant }: Permoho
                                                     <div className="flex items-start gap-2.5">
                                                         <Building2 className="text-accent-ink mt-0.5 size-4 shrink-0" aria-hidden="true" />
                                                         <span>
-                                                            Diverifikasi oleh <strong className="font-semibold">Bidang Umum</strong> lalu diproses{' '}
+                                                            Diproses oleh{' '}
                                                             <strong className="font-semibold">{selectedLetterType.bidang_label}</strong>.
                                                         </span>
                                                     </div>

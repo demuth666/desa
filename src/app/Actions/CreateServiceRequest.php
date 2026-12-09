@@ -6,7 +6,6 @@ namespace App\Actions;
 
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
-use App\Enums\VerificationStatus;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -96,7 +95,6 @@ class CreateServiceRequest
                         'keterangan' => $keterangan,
                         'status' => RequestStatus::Diterima,
                         'sumber' => $sumber,
-                        'verifikasi_umum_status' => VerificationStatus::Menunggu,
                         'diterima_at' => $receivedAt,
                         'due_at' => ServiceRequestRules::dueAt($receivedAt, $letterType),
                     ]);

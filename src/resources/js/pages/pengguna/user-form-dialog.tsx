@@ -12,7 +12,6 @@ import { type FormEventHandler } from 'react';
 import { type ManagedUser } from './types';
 
 const roleOptions: Array<{ value: UserRole; label: string }> = [
-    { value: 'bidang_umum', label: 'Bidang Umum' },
     { value: 'admin_bidang', label: 'Admin Bidang' },
     { value: 'perangkat_desa', label: 'Perangkat desa' },
     { value: 'kepala_desa', label: 'Kepala desa' },
@@ -24,7 +23,6 @@ const defaultDivisionOptions: Array<{ value: string; label: string }> = [
     { value: 'pemerintahan', label: 'Kasi Pemerintahan' },
     { value: 'pelayanan', label: 'Kasi Pelayanan' },
     { value: 'kesejahteraan', label: 'Kasi Kesejahteraan' },
-    { value: 'umum', label: 'Bidang Umum' },
 ];
 
 interface UserFormDialogProps {

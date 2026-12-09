@@ -2,14 +2,10 @@ import { type ServiceRequestStatus } from '@/components/status-badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDateTimeWib } from '@/lib/date';
 import { cn } from '@/lib/utils';
-import { type VerificationStatus } from '@/types';
 import { AlertCircle, CheckCircle2, Circle, Clock } from 'lucide-react';
 
 interface RequestProgressTrackerProps {
     status: ServiceRequestStatus;
-    verifikasiStatus: VerificationStatus;
-    verifikasiOleh: string | null;
-    verifikasiAt: string | null;
     bidangLabel: string | null;
     petugas: string | null;
     diterimaAt: string;
@@ -19,9 +15,6 @@ interface RequestProgressTrackerProps {
 
 export function RequestProgressTracker({
     status,
-    verifikasiStatus,
-    verifikasiOleh,
-    verifikasiAt,
     bidangLabel,
     petugas,
     diterimaAt,
@@ -31,24 +24,13 @@ export function RequestProgressTracker({
     const isRejectedOrCancelled = status === 'ditolak' || status === 'dibatalkan';
 
     const step2State: 'done' | 'active' | 'warning' | 'pending' =
-        verifikasiStatus === 'disetujui'
-            ? 'done'
-            : verifikasiStatus === 'perlu_revisi' || status === 'perlu_revisi'
-              ? 'warning'
-              : status === 'diproses' || status === 'selesai'
-                ? 'done'
-                : 'active';
-
-    const step3State: 'done' | 'active' | 'warning' | 'pending' =
         status === 'selesai'
             ? 'done'
-            : status === 'diproses'
-              ? 'active'
-              : isRejectedOrCancelled
-                ? 'warning'
-                : 'pending';
+            : status === 'perlu_revisi' || isRejectedOrCancelled
+              ? 'warning'
+              : 'active';
 
-    const step4State: 'done' | 'active' | 'warning' | 'pending' =
+    const step3State: 'done' | 'active' | 'warning' | 'pending' =
         status === 'selesai' ? 'done' : isRejectedOrCancelled ? 'warning' : 'pending';
 
     const stages = [
@@ -60,19 +42,6 @@ export function RequestProgressTracker({
         },
         {
             number: 2,
-            title: 'Verifikasi Bidang Umum',
-            subtitle:
-                verifikasiStatus === 'disetujui'
-                    ? verifikasiOleh
-                        ? `Sesuai · ${verifikasiOleh}${verifikasiAt ? ` (${formatDateTimeWib(verifikasiAt)})` : ''}`
-                        : 'Dokumen telah dinyatakan sesuai'
-                    : verifikasiStatus === 'perlu_revisi' || status === 'perlu_revisi'
-                      ? 'Perlu revisi data/dokumen pemohon'
-                      : 'Pemeriksaan kesesuaian syarat & berkas',
-            state: step2State,
-        },
-        {
-            number: 3,
             title: bidangLabel ? `Proses ${bidangLabel}` : 'Proses Admin Bidang',
             subtitle:
                 status === 'selesai'
@@ -83,13 +52,15 @@ export function RequestProgressTracker({
                       ? petugas
                           ? `Sedang diproses oleh ${petugas}${diprosesAt ? ` · ${formatDateTimeWib(diprosesAt)}` : ''}`
                           : 'Sedang diproses bidang terkait'
-                      : isRejectedOrCancelled
-                        ? `Dihentikan (${status === 'ditolak' ? 'Ditolak' : 'Dibatalkan'})`
-                        : 'Menunggu hasil verifikasi Bidang Umum',
-            state: step3State,
+                      : status === 'perlu_revisi'
+                        ? 'Perlu revisi data/dokumen pemohon'
+                        : isRejectedOrCancelled
+                          ? `Dihentikan (${status === 'ditolak' ? 'Ditolak' : 'Dibatalkan'})`
+                          : 'Menunggu pemeriksaan dan pemrosesan bidang terkait',
+            state: step2State,
         },
         {
-            number: 4,
+            number: 3,
             title: status === 'ditolak' ? 'Permohonan ditolak' : status === 'dibatalkan' ? 'Permohonan dibatalkan' : 'Surat selesai',
             subtitle:
                 status === 'selesai'
@@ -99,7 +70,7 @@ export function RequestProgressTracker({
                     : isRejectedOrCancelled
                       ? 'Proses berakhir'
                       : 'Menunggu penyelesaian bidang',
-            state: step4State,
+            state: step3State,
         },
     ];
 
@@ -107,10 +78,10 @@ export function RequestProgressTracker({
         <Card>
             <CardHeader>
                 <CardTitle>Tahapan proses layanan</CardTitle>
-                <CardDescription>Lacak sejauh mana permohonan Anda diproses dari verifikasi awal hingga selesai.</CardDescription>
+                <CardDescription>Lacak sejauh mana permohonan Anda diproses dari pengajuan hingga selesai.</CardDescription>
             </CardHeader>
             <CardContent>
-                <ol className="grid gap-4 sm:grid-cols-4">
+                <ol className="grid gap-4 sm:grid-cols-3">
                     {stages.map((stage) => {
                         const Icon =
                             stage.state === 'done'

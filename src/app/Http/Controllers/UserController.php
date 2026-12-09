@@ -42,10 +42,9 @@ class UserController extends Controller
                 fn ($query) => $query->where('desa_id', $desaId),
             )
             ->orderByRaw(
-                'CASE role WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 WHEN ? THEN 4 WHEN ? THEN 5 ELSE 6 END',
+                'CASE role WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 WHEN ? THEN 4 ELSE 5 END',
                 [
                     UserRole::Admin->value,
-                    UserRole::BidangUmum->value,
                     UserRole::AdminBidang->value,
                     UserRole::PerangkatDesa->value,
                     UserRole::KepalaDesa->value,
@@ -86,7 +85,7 @@ class UserController extends Controller
         $data['role'] = UserRole::from($data['role']);
         $data['bidang'] = $data['role'] === UserRole::AdminBidang && filled($data['bidang'] ?? null)
             ? VillageDivision::from($data['bidang'])
-            : ($data['role'] === UserRole::BidangUmum ? VillageDivision::Umum : null);
+            : null;
         $data['desa_id'] = $data['role'] === UserRole::Admin
             ? null
             : (filled($data['desa_id'] ?? null) ? (int) $data['desa_id'] : null);
@@ -111,7 +110,7 @@ class UserController extends Controller
         $data['role'] = UserRole::from($data['role']);
         $data['bidang'] = $data['role'] === UserRole::AdminBidang && filled($data['bidang'] ?? null)
             ? VillageDivision::from($data['bidang'])
-            : ($data['role'] === UserRole::BidangUmum ? VillageDivision::Umum : null);
+            : null;
         $data['desa_id'] = $data['role'] === UserRole::Admin
             ? null
             : (filled($data['desa_id'] ?? null) ? (int) $data['desa_id'] : null);

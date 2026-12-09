@@ -6,7 +6,6 @@ namespace App\Actions;
 
 use App\Enums\RequestMessageType;
 use App\Enums\RequestStatus;
-use App\Enums\VerificationStatus;
 use App\Exceptions\InvalidStatusTransition;
 use App\Models\RequestDocument;
 use App\Models\ServiceRequest;
@@ -62,7 +61,6 @@ class ResubmitRevisedServiceRequest
                     'no_hp_pemohon' => $resident->no_hp,
                     'alamat_pemohon' => $resident->alamat,
                     'status' => RequestStatus::Diterima,
-                    'verifikasi_umum_status' => VerificationStatus::Menunggu,
                 ]);
 
                 $existingDocuments = $locked->documents()->get()->keyBy('id');

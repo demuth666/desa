@@ -2,7 +2,7 @@ import type { RequestDocumentItem } from '@/components/request-documents-card';
 import type { ServiceRequestStatus } from '@/components/status-badge';
 import type { StatusTimelineEntry } from '@/components/status-timeline';
 import type { RequestMessageItem } from '@/pages/permohonan-saya/types';
-import type { ProfileDocumentItem, VerificationStatus, VillageDivision } from '@/types';
+import type { ProfileDocumentItem, VillageDivision } from '@/types';
 
 export type RequestSource = 'warga' | 'manual' | 'import';
 
@@ -47,8 +47,6 @@ export interface StaffRequestSummary {
     bidang: VillageDivision | null;
     bidang_label: string | null;
     status: ServiceRequestStatus;
-    verifikasi_umum_status: VerificationStatus;
-    verifikasi_umum_label: string;
     sumber: RequestSource;
     sumber_label: string;
     diterima_at: string;
@@ -80,11 +78,6 @@ export interface StaffRequestDetail {
     bidang_label: string | null;
     status: ServiceRequestStatus;
     is_final: boolean;
-    verifikasi_umum_status: VerificationStatus;
-    verifikasi_umum_label: string;
-    verifikasi_umum_catatan: string | null;
-    diverifikasi_umum_oleh: string | null;
-    diverifikasi_umum_at: string | null;
     sumber_label: string;
     keterangan: string | null;
     catatan: string | null;
@@ -103,7 +96,6 @@ export interface StaffRequestDetail {
     profile_documents: ProfileDocumentItem[];
     petugas: string | null;
     can_update_status: boolean;
-    can_verify_documents: boolean;
     can_send_message: boolean;
     valid_transitions: TransitionTarget[];
     documents: RequestDocumentItem[];

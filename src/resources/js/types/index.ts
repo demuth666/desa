@@ -46,13 +46,11 @@ export interface NavigationItem {
     icon: string;
 }
 
-export type UserRole = 'admin' | 'perangkat_desa' | 'bidang_umum' | 'admin_bidang' | 'kepala_desa' | 'warga';
+export type UserRole = 'admin' | 'perangkat_desa' | 'admin_bidang' | 'kepala_desa' | 'warga';
 
-export type VillageDivision = 'umum' | 'pemerintahan' | 'kesejahteraan' | 'pelayanan';
+export type VillageDivision = 'pemerintahan' | 'kesejahteraan' | 'pelayanan';
 
 export type PhotoBackground = 'tidak_perlu' | 'biru' | 'merah' | 'bebas';
-
-export type VerificationStatus = 'menunggu' | 'disetujui' | 'perlu_revisi';
 
 export interface ProfileDocumentItem {
     key: string;

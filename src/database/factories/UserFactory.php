@@ -66,14 +66,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function bidangUmum(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'role' => UserRole::BidangUmum,
-            'bidang' => VillageDivision::Umum,
-        ]);
-    }
-
     public function adminBidang(?VillageDivision $bidang = null): static
     {
         return $this->state(fn (array $attributes) => [

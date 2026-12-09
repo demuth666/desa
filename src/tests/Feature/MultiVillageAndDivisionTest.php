@@ -202,6 +202,5 @@ it('lets global admin manage villages and protects villages with related data', 
 it('uses Kasi labels for Pemerintahan, Pelayanan, and Kesejahteraan divisions', function (): void {
     expect(VillageDivision::Pemerintahan->label())->toBe('Kasi Pemerintahan')
         ->and(VillageDivision::Pelayanan->label())->toBe('Kasi Pelayanan')
-        ->and(VillageDivision::Kesejahteraan->label())->toBe('Kasi Kesejahteraan')
-        ->and(VillageDivision::Umum->label())->toBe('Bidang Umum');
+        ->and(VillageDivision::Kesejahteraan->label())->toBe('Kasi Kesejahteraan');
 });

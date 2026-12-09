@@ -13,12 +13,11 @@ import { formatDateTimeWib } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { AlertCircle, ArrowRight, CheckCircle2, CircleAlert, CircleCheck, ExternalLink, FileCheck2, Info } from 'lucide-react';
+import { ArrowRight, CircleAlert, CircleCheck, ExternalLink, FileCheck2, Info } from 'lucide-react';
 import { useState } from 'react';
 import { StatusActionDialog } from './status-action-dialog';
 import { transitionConfig } from './transitions';
 import { type StaffRequestDetail, type TransitionTarget } from './types';
-import { VerifyDocumentsDialog } from './verify-documents-dialog';
 
 interface PermohonanShowProps {
     request: StaffRequestDetail;
@@ -27,7 +26,6 @@ interface PermohonanShowProps {
 export default function PermohonanShow({ request }: PermohonanShowProps) {
     const { flash } = usePage<SharedData>().props;
     const [selectedTransition, setSelectedTransition] = useState<TransitionTarget | null>(null);
-    const [verifyMode, setVerifyMode] = useState<'approve' | 'revise' | null>(null);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Permohonan', href: '/permohonan' },
@@ -71,9 +69,6 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
 
                 <RequestProgressTracker
                     status={request.status}
-                    verifikasiStatus={request.verifikasi_umum_status}
-                    verifikasiOleh={request.diverifikasi_umum_oleh}
-                    verifikasiAt={request.diverifikasi_umum_at}
                     bidangLabel={request.bidang_label}
                     petugas={request.petugas}
                     diterimaAt={request.diterima_at}
@@ -83,62 +78,6 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
                     <div className="flex min-w-0 flex-col gap-6">
-                        {request.can_verify_documents && (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Verifikasi kelengkapan (Bidang Umum)</CardTitle>
-                                    <CardDescription>
-                                        Pastikan identitas pemohon dan seluruh berkas memenuhi syarat {request.jenis_surat.nama}.
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="border-border bg-muted/40 space-y-2 rounded-md border p-4 text-sm">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <span className="font-medium">Status verifikasi saat ini</span>
-                                            <span
-                                                className={cn(
-                                                    'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium',
-                                                    request.verifikasi_umum_status === 'disetujui'
-                                                        ? 'bg-selesai-bg text-selesai-fg'
-                                                        : request.verifikasi_umum_status === 'perlu_revisi'
-                                                          ? 'bg-perlu-revisi-bg text-perlu-revisi-fg'
-                                                          : 'bg-diterima-bg text-diterima-fg',
-                                                )}
-                                            >
-                                                {request.verifikasi_umum_label}
-                                            </span>
-                                        </div>
-
-                                        {request.jenis_surat.warna_pas_foto_label !== 'Tidak diperlukan' && (
-                                            <p className="text-muted-foreground text-xs">
-                                                Syarat pas foto: <span className="text-foreground font-medium">{request.jenis_surat.warna_pas_foto_label}</span>
-                                            </p>
-                                        )}
-
-                                        {request.jenis_surat.dokumen_persyaratan.length > 0 && (
-                                            <p className="text-muted-foreground text-xs">
-                                                Syarat berkas:{' '}
-                                                <span className="text-foreground font-medium">
-                                                    {request.jenis_surat.dokumen_persyaratan.join(', ')}
-                                                </span>
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div className="flex flex-col gap-2 sm:flex-row">
-                                        <Button type="button" onClick={() => setVerifyMode('approve')} className="flex-1">
-                                            <CheckCircle2 className="size-4" aria-hidden="true" />
-                                            Dokumen sesuai & teruskan
-                                        </Button>
-                                        <Button type="button" variant="outline" onClick={() => setVerifyMode('revise')} className="flex-1">
-                                            <AlertCircle className="size-4" aria-hidden="true" />
-                                            Minta revisi ke pemohon
-                                        </Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        )}
-
                         <Card>
                             <CardHeader>
                                 <CardTitle>Informasi permohonan</CardTitle>
@@ -295,8 +234,6 @@ export default function PermohonanShow({ request }: PermohonanShowProps) {
             {selectedTransition && (
                 <StatusActionDialog request={request} transition={selectedTransition} onClose={() => setSelectedTransition(null)} />
             )}
-
-            {verifyMode && <VerifyDocumentsDialog request={request} mode={verifyMode} onClose={() => setVerifyMode(null)} />}
         </AppLayout>
     );
 }

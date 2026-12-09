@@ -7,7 +7,6 @@ namespace Database\Seeders;
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
 use App\Enums\UserRole;
-use App\Enums\VerificationStatus;
 use App\Models\LetterType;
 use App\Models\RequestStatusLog;
 use App\Models\SatisfactionSurvey;
@@ -226,13 +225,18 @@ class DemoDataSeeder extends Seeder
         $weights = array_intersect_key(self::LETTER_TYPE_WEIGHTS, $letterTypes->all());
 
         $villages = Village::query()->orderBy('id')->get();
+        $admin = User::query()->where('role', UserRole::Admin)->orderBy('id')->firstOrFail();
+
         $officers = User::query()
             ->where('role', UserRole::PerangkatDesa)
             ->orderBy('id')
             ->get();
-        $officersByVillage = $officers->groupBy('desa_id');
 
-        $admin = User::query()->where('role', UserRole::Admin)->orderBy('id')->firstOrFail();
+        if ($officers->isEmpty()) {
+            $officers = new Collection([$admin]);
+        }
+
+        $officersByVillage = $officers->groupBy('desa_id');
         $walkIns = $this->walkInIdentities();
         $usedDuplicateKeys = [];
         $numberSequences = [];
@@ -311,12 +315,6 @@ class DemoDataSeeder extends Seeder
                     RequestStatus::Diterima, RequestStatus::PerluRevisi, RequestStatus::Dibatalkan => null,
                 };
 
-                $verifikasiStatus = match ($status) {
-                    RequestStatus::Diproses, RequestStatus::Selesai => VerificationStatus::Disetujui,
-                    RequestStatus::PerluRevisi => VerificationStatus::PerluRevisi,
-                    default => VerificationStatus::Menunggu,
-                };
-
                 // Historical rows are written directly in one transaction so a
                 // fresh seed stays fast. Numbers, deadlines, and survey scores
                 // still come from the shared helpers used by the real actions.
@@ -339,8 +337,6 @@ class DemoDataSeeder extends Seeder
                     'selesai_at' => $outcome['selesai_at'],
                     'due_at' => ServiceRequestRules::dueAt($receivedAt, $letterType),
                     'catatan' => $outcome['catatan'],
-                    'verifikasi_umum_status' => $verifikasiStatus,
-                    'verifikasi_umum_catatan' => $status === RequestStatus::PerluRevisi ? $outcome['catatan'] : null,
                 ]);
 
                 $initialActor = $source === RequestSource::Warga && $identity['user'] !== null

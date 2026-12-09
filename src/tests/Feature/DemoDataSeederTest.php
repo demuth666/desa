@@ -9,11 +9,13 @@ use App\Models\SatisfactionSurvey;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Database\Seeders\DemoDataSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('seeds three hundred varied requests spread over three months', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-29 10:00:00'));
     $this->seed();
+    $this->seed(DemoDataSeeder::class);
 
     $now = CarbonImmutable::now();
     $requests = ServiceRequest::query()->with('letterType')->get();
@@ -29,7 +31,7 @@ it('seeds three hundred varied requests spread over three months', function (): 
 
     expect($requests->pluck('jenis_surat_id')->unique())->toHaveCount(13)
         ->and($requests->pluck('desa_id')->filter()->unique())->toHaveCount(3)
-        ->and($requests->pluck('petugas_id')->filter()->unique())->toHaveCount(4)
+        ->and($requests->pluck('petugas_id')->filter()->unique())->toHaveCount(1)
         ->and($requests->pluck('sumber')->unique()->values()->all())->toEqualCanonicalizing([
             RequestSource::Warga,
             RequestSource::Manual,
@@ -80,6 +82,7 @@ it('seeds three hundred varied requests spread over three months', function (): 
 it('keeps demo timelines and surveys internally consistent', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-29 10:00:00'));
     $this->seed();
+    $this->seed(DemoDataSeeder::class);
 
     $requests = ServiceRequest::query()
         ->with([
@@ -161,6 +164,7 @@ it('keeps demo timelines and surveys internally consistent', function (): void {
 it('renders a lively dashboard from the demo dataset', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-29 10:00:00'));
     $this->seed();
+    $this->seed(DemoDataSeeder::class);
 
     $admin = User::query()->where('email', 'admin@simpel-desa.test')->sole();
     $today = CarbonImmutable::now();
@@ -180,7 +184,7 @@ it('renders a lively dashboard from the demo dataset', function (): void {
             ->where('summary.survey_count', fn (int $value): bool => $value > 0)
             ->has('statuses', 6)
             ->has('letterTypes', 13)
-            ->has('officers', 4)
+            ->has('officers', 1)
             ->has('attention', 10)
             ->where('trends.daily', fn ($value): bool => count($value) === 90)
             ->has('surveyComments', 5));

@@ -6,7 +6,6 @@ namespace App\Enums;
 
 enum VillageDivision: string
 {
-    case Umum = 'umum';
     case Pemerintahan = 'pemerintahan';
     case Kesejahteraan = 'kesejahteraan';
     case Pelayanan = 'pelayanan';
@@ -14,7 +13,6 @@ enum VillageDivision: string
     public function label(): string
     {
         return match ($this) {
-            self::Umum => 'Bidang Umum',
             self::Pemerintahan => 'Kasi Pemerintahan',
             self::Kesejahteraan => 'Kasi Kesejahteraan',
             self::Pelayanan => 'Kasi Pelayanan',
@@ -35,7 +33,6 @@ enum VillageDivision: string
                 self::Pemerintahan,
                 self::Pelayanan,
                 self::Kesejahteraan,
-                self::Umum,
             ],
         );
     }

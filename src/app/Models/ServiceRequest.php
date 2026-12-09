@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
-use App\Enums\VerificationStatus;
 use App\Enums\VillageDivision;
 use Database\Factories\ServiceRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -45,10 +44,6 @@ class ServiceRequest extends Model
         'selesai_at',
         'due_at',
         'catatan',
-        'verifikasi_umum_status',
-        'verifikasi_umum_catatan',
-        'diverifikasi_umum_oleh',
-        'diverifikasi_umum_at',
     ];
 
     /**
@@ -60,12 +55,10 @@ class ServiceRequest extends Model
             'status' => RequestStatus::class,
             'sumber' => RequestSource::class,
             'bidang' => VillageDivision::class,
-            'verifikasi_umum_status' => VerificationStatus::class,
             'diterima_at' => 'datetime',
             'diproses_at' => 'datetime',
             'selesai_at' => 'datetime',
             'due_at' => 'datetime',
-            'diverifikasi_umum_at' => 'datetime',
         ];
     }
 
@@ -99,14 +92,6 @@ class ServiceRequest extends Model
     public function officer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'petugas_id');
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function generalVerifier(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'diverifikasi_umum_oleh');
     }
 
     /**

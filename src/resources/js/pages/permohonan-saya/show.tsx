@@ -77,9 +77,6 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
 
                 <RequestProgressTracker
                     status={request.status}
-                    verifikasiStatus={request.verifikasi_umum_status}
-                    verifikasiOleh={request.diverifikasi_umum_oleh}
-                    verifikasiAt={request.diverifikasi_umum_at}
                     bidangLabel={request.bidang_label}
                     petugas={request.petugas}
                     diterimaAt={request.diterima_at}
@@ -90,7 +87,7 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                 {request.can_resubmit && (
                     <RevisionResubmitCard
                         requestId={request.id}
-                        revisionNote={request.verifikasi_umum_catatan ?? request.catatan}
+                        revisionNote={request.catatan}
                         documents={request.documents}
                     />
                 )}
@@ -109,8 +106,7 @@ export default function PermohonanSayaShow({ request }: PermohonanSayaShowProps)
                                         <span className="tabular-nums">{request.nomor}</span>
                                     </InfoItem>
                                     <InfoItem label="Jenis surat">{request.jenis_surat.nama}</InfoItem>
-                                    <InfoItem label="Bidang pengelola">{request.bidang_label ?? 'Bidang Pelayanan'}</InfoItem>
-                                    <InfoItem label="Verifikasi Bidang Umum">{request.verifikasi_umum_label}</InfoItem>
+                                    <InfoItem label="Bidang pengelola">{request.bidang_label ?? 'Kasi Pelayanan'}</InfoItem>
                                     <InfoItem label="Diterima">{formatDateTimeWib(request.diterima_at)}</InfoItem>
                                     <InfoItem label="Batas waktu">{formatDateTimeWib(request.due_at)}</InfoItem>
                                     {request.diproses_at && <InfoItem label="Mulai diproses">{formatDateTimeWib(request.diproses_at)}</InfoItem>}

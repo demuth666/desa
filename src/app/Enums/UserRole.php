@@ -8,7 +8,6 @@ enum UserRole: string
 {
     case Admin = 'admin';
     case PerangkatDesa = 'perangkat_desa';
-    case BidangUmum = 'bidang_umum';
     case AdminBidang = 'admin_bidang';
     case KepalaDesa = 'kepala_desa';
     case Warga = 'warga';
@@ -18,7 +17,6 @@ enum UserRole: string
         return match ($this) {
             self::Admin => 'Admin',
             self::PerangkatDesa => 'Perangkat Desa',
-            self::BidangUmum => 'Bidang Umum',
             self::AdminBidang => 'Admin Bidang',
             self::KepalaDesa => 'Kepala Desa',
             self::Warga => 'Warga',
@@ -35,14 +33,13 @@ enum UserRole: string
         return [
             self::Admin,
             self::PerangkatDesa,
-            self::BidangUmum,
             self::AdminBidang,
             self::KepalaDesa,
         ];
     }
 
     /**
-     * Roles that can handle, verify, and process service requests.
+     * Roles that can handle and process service requests.
      *
      * @return list<self>
      */
@@ -51,7 +48,6 @@ enum UserRole: string
         return [
             self::Admin,
             self::PerangkatDesa,
-            self::BidangUmum,
             self::AdminBidang,
         ];
     }

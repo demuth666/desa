@@ -9,7 +9,6 @@ use App\Actions\CreateServiceRequest;
 use App\Actions\ResubmitRevisedServiceRequest;
 use App\Enums\RequestMessageType;
 use App\Enums\RequestSource;
-use App\Enums\VerificationStatus;
 use App\Enums\VillageDivision;
 use App\Exceptions\InvalidStatusTransition;
 use App\Http\Requests\ServiceRequest\ResubmitServiceRequestRequest;
@@ -66,7 +65,6 @@ class OwnServiceRequestController extends Controller
             ->withQueryString()
             ->through(function (ServiceRequest $serviceRequest): array {
                 $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
-                $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
 
                 return [
                     'id' => $serviceRequest->id,
@@ -76,8 +74,6 @@ class OwnServiceRequestController extends Controller
                     'bidang' => $division?->value,
                     'bidang_label' => $division?->label(),
                     'status' => $serviceRequest->status->value,
-                    'verifikasi_umum_status' => $verification->value,
-                    'verifikasi_umum_label' => $verification->label(),
                     'keterangan' => $serviceRequest->keterangan,
                     'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
                     'due_at' => $serviceRequest->due_at->toIso8601String(),
@@ -182,7 +178,6 @@ class OwnServiceRequestController extends Controller
             'letterType:id,nama,bidang',
             'village:id,nama',
             'officer:id,name',
-            'generalVerifier:id,name',
             'satisfactionSurvey',
             'documents',
             'messages.sender:id,name,role',
@@ -194,7 +189,6 @@ class OwnServiceRequestController extends Controller
 
         $survey = $serviceRequest->satisfactionSurvey;
         $division = $serviceRequest->bidang ?? $serviceRequest->letterType->bidang;
-        $verification = $serviceRequest->verifikasi_umum_status ?? VerificationStatus::Menunggu;
 
         return Inertia::render('permohonan-saya/show', [
             'request' => [
@@ -207,11 +201,6 @@ class OwnServiceRequestController extends Controller
                 'bidang' => $division?->value,
                 'bidang_label' => $division?->label(),
                 'status' => $serviceRequest->status->value,
-                'verifikasi_umum_status' => $verification->value,
-                'verifikasi_umum_label' => $verification->label(),
-                'verifikasi_umum_catatan' => $serviceRequest->verifikasi_umum_catatan,
-                'diverifikasi_umum_oleh' => $serviceRequest->generalVerifier?->name,
-                'diverifikasi_umum_at' => $serviceRequest->diverifikasi_umum_at?->toIso8601String(),
                 'keterangan' => $serviceRequest->keterangan,
                 'catatan' => $serviceRequest->catatan,
                 'diterima_at' => $serviceRequest->diterima_at->toIso8601String(),
@@ -301,7 +290,7 @@ class OwnServiceRequestController extends Controller
         }
 
         return to_route('permohonan-saya.show', $updated)
-            ->with('success', 'Perbaikan berhasil dikirim ulang untuk diverifikasi Bidang Umum.');
+            ->with('success', 'Perbaikan berhasil dikirim ulang untuk diperiksa kembali oleh petugas.');
     }
 
     /**

@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
             VillageSeeder::class,
             UserSeeder::class,
             LetterTypeSeeder::class,
-            DemoDataSeeder::class,
         ]);
     }
 }

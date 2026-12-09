@@ -21,7 +21,6 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Pengguna', href: '/pengguna' }]
 
 const roleStyles: Record<UserRole, string> = {
     admin: 'bg-primary-soft text-primary',
-    bidang_umum: 'bg-selesai-bg text-selesai-fg',
     admin_bidang: 'bg-diproses-bg text-diproses-fg',
     perangkat_desa: 'bg-diproses-bg text-diproses-fg',
     kepala_desa: 'bg-accent-soft text-accent-ink',

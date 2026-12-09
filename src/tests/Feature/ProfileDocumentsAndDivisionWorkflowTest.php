@@ -7,7 +7,6 @@ use App\Enums\PhotoBackground;
 use App\Enums\RequestMessageType;
 use App\Enums\RequestStatus;
 use App\Enums\UserRole;
-use App\Enums\VerificationStatus;
 use App\Enums\VillageDivision;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
@@ -121,7 +120,6 @@ it('auto-attaches KTP and matching background 3x4 photo from profile when submit
 
     expect($serviceRequest->alamat_pemohon)->toBe('Dusun Mekarsari RT 01')
         ->and($serviceRequest->bidang)->toBe(VillageDivision::Pemerintahan)
-        ->and($serviceRequest->verifikasi_umum_status)->toBe(VerificationStatus::Menunggu)
         ->and($documents)->toHaveCount(3)
         ->and($documents->pluck('nama_dokumen')->all())->toContain('KTP', 'Pas Foto 3x4 Latar Merah', 'Surat Pengantar RT/RW');
 
@@ -129,7 +127,7 @@ it('auto-attaches KTP and matching background 3x4 photo from profile when submit
     expect($profileKtp?->sumber)->toBe('profil');
 });
 
-it('lets Bidang Umum verify or request revision with messages, and lets resident resubmit after fixing profile and docs', function (): void {
+it('lets Admin Bidang request revision with messages, and lets resident resubmit after fixing profile and docs', function (): void {
     Storage::fake('local');
 
     $resident = User::factory()->warga()->create([
@@ -137,7 +135,6 @@ it('lets Bidang Umum verify or request revision with messages, and lets resident
         'nik' => '3204010101010030',
         'alamat' => 'Alamat Lama',
     ]);
-    $bidangUmum = User::factory()->bidangUmum()->create(['name' => 'Petugas Umum']);
     $adminPemerintahan = User::factory()->adminBidang(VillageDivision::Pemerintahan)->create(['name' => 'Admin Pemerintahan']);
     $adminKesra = User::factory()->adminBidang(VillageDivision::Kesejahteraan)->create(['name' => 'Admin Kesra']);
 
@@ -160,7 +157,7 @@ it('lets Bidang Umum verify or request revision with messages, and lets resident
     $serviceRequest = ServiceRequest::query()->sole();
     $doc = $serviceRequest->documents()->sole();
 
-    // Admin Kesra cannot access Pemerintahan request, while Admin Pemerintahan & Bidang Umum can.
+    // Admin Kesra cannot access Pemerintahan request, while Admin Pemerintahan can.
     $this->actingAs($adminKesra)
         ->get(route('permohonan.show', $serviceRequest))
         ->assertForbidden();
@@ -169,10 +166,10 @@ it('lets Bidang Umum verify or request revision with messages, and lets resident
         ->get(route('permohonan.show', $serviceRequest))
         ->assertOk();
 
-    // Bidang Umum requests revision and flags the document.
-    $this->actingAs($bidangUmum)
-        ->post(route('permohonan.verify-documents', $serviceRequest), [
-            'decision' => 'revise',
+    // Admin Pemerintahan requests revision and flags the document.
+    $this->actingAs($adminPemerintahan)
+        ->patch(route('permohonan.update-status', $serviceRequest), [
+            'status' => RequestStatus::PerluRevisi->value,
             'catatan' => 'Nama di profil belum sesuai KTP dan surat pengantar RT buram.',
             'dokumen_revisi_ids' => [$doc->id],
         ])
@@ -182,7 +179,6 @@ it('lets Bidang Umum verify or request revision with messages, and lets resident
     $doc->refresh();
 
     expect($serviceRequest->status)->toBe(RequestStatus::PerluRevisi)
-        ->and($serviceRequest->verifikasi_umum_status)->toBe(VerificationStatus::PerluRevisi)
         ->and($doc->perlu_revisi)->toBeTrue()
         ->and($serviceRequest->messages()->where('tipe', RequestMessageType::RevisiDiminta)->exists())->toBeTrue();
 
@@ -212,28 +208,21 @@ it('lets Bidang Umum verify or request revision with messages, and lets resident
     $doc->refresh();
 
     expect($serviceRequest->status)->toBe(RequestStatus::Diterima)
-        ->and($serviceRequest->verifikasi_umum_status)->toBe(VerificationStatus::Menunggu)
         ->and($serviceRequest->nama_pemohon)->toBe('Andi Pratama')
         ->and($serviceRequest->alamat_pemohon)->toBe('Dusun Baru RT 03')
         ->and($doc->nama_file)->toBe('rt-baru.pdf')
         ->and($doc->perlu_revisi)->toBeFalse();
 
-    // Bidang Umum verifies documents and forwards to Admin Pemerintahan.
-    $this->actingAs($bidangUmum)
-        ->post(route('permohonan.verify-documents', $serviceRequest), [
-            'decision' => 'approve',
-            'advance' => true,
+    // Admin Pemerintahan processes and finishes the request.
+    $this->actingAs($adminPemerintahan)
+        ->patch(route('permohonan.update-status', $serviceRequest), [
+            'status' => RequestStatus::Diproses->value,
             'catatan' => 'Data dan dokumen sudah sesuai.',
         ])
         ->assertRedirect(route('permohonan.show', $serviceRequest));
 
-    $serviceRequest->refresh();
+    expect($serviceRequest->fresh()?->status)->toBe(RequestStatus::Diproses);
 
-    expect($serviceRequest->status)->toBe(RequestStatus::Diproses)
-        ->and($serviceRequest->verifikasi_umum_status)->toBe(VerificationStatus::Disetujui)
-        ->and($serviceRequest->diverifikasi_umum_oleh)->toBe($bidangUmum->id);
-
-    // Admin Pemerintahan finishes the request.
     $this->actingAs($adminPemerintahan)
         ->patch(route('permohonan.update-status', $serviceRequest), [
             'status' => RequestStatus::Selesai->value,
@@ -250,12 +239,11 @@ it('lets Bidang Umum verify or request revision with messages, and lets resident
         ->assertInertia(fn (Assert $page) => $page
             ->component('permohonan-saya/show', false)
             ->where('request.status', RequestStatus::Selesai->value)
-            ->where('request.verifikasi_umum_status', VerificationStatus::Disetujui->value)
             ->where('request.bidang_label', VillageDivision::Pemerintahan->label())
         );
 });
 
-it('forbids admin bidang and bidang umum from accessing admin-only management routes', function (UserRole $role): void {
+it('forbids admin bidang from accessing admin-only management routes', function (UserRole $role): void {
     $user = User::factory()->create(['role' => $role]);
 
     $this->actingAs($user)->get('/dashboard')->assertOk();
@@ -264,6 +252,5 @@ it('forbids admin bidang and bidang umum from accessing admin-only management ro
     $this->actingAs($user)->get('/pengguna')->assertForbidden();
     $this->actingAs($user)->get('/permohonan-saya')->assertForbidden();
 })->with([
-    'bidang umum' => [UserRole::BidangUmum],
     'admin bidang' => [UserRole::AdminBidang],
 ]);

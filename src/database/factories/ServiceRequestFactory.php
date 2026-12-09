@@ -6,7 +6,6 @@ namespace Database\Factories;
 
 use App\Enums\RequestSource;
 use App\Enums\RequestStatus;
-use App\Enums\VerificationStatus;
 use App\Models\LetterType;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -34,7 +33,6 @@ class ServiceRequestFactory extends Factory
             'status' => RequestStatus::Diterima,
             'sumber' => RequestSource::Manual,
             'petugas_id' => null,
-            'verifikasi_umum_status' => VerificationStatus::Menunggu,
             'diterima_at' => fake()->dateTimeBetween('-30 days', 'now'),
             'diproses_at' => null,
             'selesai_at' => null,

@@ -127,7 +127,7 @@ export default function PermohonanIndex({
             <div className="flex min-w-0 flex-1 flex-col gap-8 p-4 md:p-6 lg:p-8">
                 <PageHeader
                     title="Daftar permohonan"
-                    description="Telusuri seluruh permohonan layanan desa, termasuk verifikasi Bidang Umum dan tindak lanjut Admin Bidang."
+                    description="Telusuri seluruh permohonan layanan desa dan tindak lanjut Admin Bidang."
                     actions={
                         canCreateManual ? (
                             <Button asChild className="w-full sm:w-auto">

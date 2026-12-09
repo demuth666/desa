@@ -39,7 +39,6 @@ class ServiceRequestPolicy
 
         if ($user->hasAnyRole(
             UserRole::PerangkatDesa,
-            UserRole::BidangUmum,
             UserRole::KepalaDesa,
         )) {
             return $this->sameVillage($user, $serviceRequest);
@@ -101,16 +100,6 @@ class ServiceRequestPolicy
         }
 
         return true;
-    }
-
-    /**
-     * Bidang Umum, Admin, and Perangkat Desa verify applicant documents against letter requirements.
-     */
-    public function verifyDocuments(User $user, ServiceRequest $serviceRequest): bool
-    {
-        return $user->hasAnyRole(UserRole::Admin, UserRole::PerangkatDesa, UserRole::BidangUmum)
-            && ! $serviceRequest->status->isFinal()
-            && $this->sameVillage($user, $serviceRequest);
     }
 
     /**

@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Models\Village;
 use Illuminate\Support\Facades\Hash;
 
-it('seeds default villages and staff accounts per village', function (): void {
+it('seeds default villages and only the admin account', function (): void {
     $this->seed();
 
     $villages = Village::query()->get()->keyBy('kode');
@@ -31,35 +31,10 @@ it('seeds default villages and staff accounts per village', function (): void {
         ->and($admin->is_active)->toBeTrue()
         ->and(Hash::check('password', $admin->password))->toBeTrue();
 
-    expect(User::query()->where('role', UserRole::KepalaDesa)->count())->toBe(3)
-        ->and(User::query()->where('role', UserRole::PerangkatDesa)->count())->toBe(4)
-        ->and(User::query()->where('role', UserRole::BidangUmum)->count())->toBe(3)
-        ->and(User::query()->where('role', UserRole::AdminBidang)->count())->toBe(9);
-
-    $sukamaju = $villages->get('SUKAMAJU');
-    expect(User::query()->where('email', 'kepala-desa@simpel-desa.test')->first()?->desa_id)->toBe($sukamaju->id)
-        ->and(User::query()->where('email', 'perangkat1@simpel-desa.test')->first()?->desa_id)->toBe($sukamaju->id)
-        ->and(User::query()->where('email', 'bidang-umum@simpel-desa.test')->first()?->desa_id)->toBe($sukamaju->id);
-});
-
-it('seeds demo resident accounts distributed across villages', function (): void {
-    $this->seed();
-
-    $residents = User::query()->where('role', UserRole::Warga)->get();
-
-    expect($residents)->toHaveCount(24)
-        ->and($residents->pluck('nik')->unique())->toHaveCount(24)
-        ->and($residents->pluck('email')->unique())->toHaveCount(24)
-        ->and($residents->pluck('desa_id')->filter()->unique())->toHaveCount(3);
-
-    $resident = User::query()->where('email', 'warga01@simpel-desa.test')->sole();
-
-    expect($resident->name)->toBe('Asep Sunandar')
-        ->and($resident->desa_id)->not->toBeNull()
-        ->and($resident->nik)->toHaveLength(16)
-        ->and($resident->nik)->toStartWith('3204')
-        ->and($resident->is_active)->toBeTrue()
-        ->and(Hash::check('password', $resident->password))->toBeTrue();
+    expect(User::query()->count())->toBe(1)
+        ->and(User::query()->where('role', UserRole::Admin)->count())->toBe(1)
+        ->and(User::query()->where('role', '!=', UserRole::Admin)->count())->toBe(0)
+        ->and(ServiceRequest::withTrashed()->count())->toBe(0);
 });
 
 it('seeds the thirteen letter types mapped to Kasi divisions', function (): void {
@@ -119,8 +94,8 @@ it('can run the seeder more than once without duplicating data', function (): vo
         ->and(ServiceRequest::withTrashed()->count())->toBe($counts['service_requests'])
         ->and(RequestStatusLog::query()->count())->toBe($counts['status_logs'])
         ->and(SatisfactionSurvey::query()->count())->toBe($counts['surveys'])
-        ->and($counts['service_requests'])->toBe(300)
-        ->and($counts['surveys'])->toBeGreaterThan(0);
+        ->and($counts['users'])->toBe(1)
+        ->and($counts['service_requests'])->toBe(0);
 });
 
 it('does not overwrite admin changes when the seeder is rerun', function (): void {
